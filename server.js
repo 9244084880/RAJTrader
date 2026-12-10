@@ -12,7 +12,7 @@ const state = {
   lastTickAt: null, tickCount: 0, lastError: null, profile: null,
   instrumentMaster: "not_loaded", subscribedTokens: 0, optionContracts: 0,
   markets: { NIFTY: null, BANKNIFTY: null, SENSEX: null, CRUDEOILM: null, NATURALGASMINI: null },
-  optionMetrics: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].map(name => [name, { ceVolume: 0, peVolume: 0, cePreviousOI: 0, pePreviousOI: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, ceOiBaselineCount: 0, peOiBaselineCount: 0, ceAvgPrice: null, peAvgPrice: null, liveContracts: 0 }]))
+  optionMetrics: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].map(name => [name, { ceVolume: 0, peVolume: 0, cePreviousOI: 0, pePreviousOI: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, ceOiBaselineCount: 0, peOiBaselineCount: 0, ceAvgPrice: null, peAvgPrice: null, atmStrike: null, ceAtmLtp: null, peAtmLtp: null, ceAtmAvg: null, peAtmAvg: null, liveContracts: 0 }]))
 };
 const INDEXES = [
   { name: "NIFTY", exchangeType: 1, token: "99926000", optionExchange: 2, masterName: "NIFTY", step: 50 },
@@ -230,7 +230,7 @@ function updateOptionMetrics(token, tick) {
   if (!row || !/CE$|PE$/.test(row.symbol || "")) return;
   const underlying = ["NIFTY","BANKNIFTY","SENSEX"].includes(row.name) ? row.name : (row.exch_seg === "MCX" ? normalizeMcxName(row.name, row.symbol) : null);
   if (!underlying || !state.optionMetrics[underlying]) return;
-  const values = { ceVolume:0, peVolume:0, cePreviousOI:0, pePreviousOI:0, ceOI:0, peOI:0, ceChangeOI:0, peChangeOI:0, ceOiBaselineCount:0, peOiBaselineCount:0, ceAvgPrice:null, peAvgPrice:null, ceAvgPriceWeighted:0, peAvgPriceWeighted:0, ceAvgWeight:0, peAvgWeight:0, liveContracts:0 };
+  const values = { ceVolume:0, peVolume:0, cePreviousOI:0, pePreviousOI:0, ceOI:0, peOI:0, ceChangeOI:0, peChangeOI:0, ceOiBaselineCount:0, peOiBaselineCount:0, ceAvgPrice:null, peAvgPrice:null, atmStrike:null, ceAtmLtp:null, peAtmLtp:null, ceAtmAvg:null, peAtmAvg:null, ceAvgPriceWeighted:0, peAvgPriceWeighted:0, ceAvgWeight:0, peAvgWeight:0, liveContracts:0 };
   for (const [key, quote] of tickByToken.entries()) {
     const instrument = instrumentByToken.get(key);
     if (!instrument || !/CE$|PE$/.test(instrument.symbol || "")) continue;
@@ -253,6 +253,31 @@ function updateOptionMetrics(token, tick) {
       values[side+"AvgWeight"] += volume;
     }
     values.liveContracts++;
+  }
+  const spot = Number((state.markets[underlying]||{}).ltp||0);
+  if(spot>0){
+    const candidates=[];
+    for(const [key,quote] of tickByToken.entries()){
+      const row=instrumentByToken.get(key);
+      if(!row||! /CE$|PE$/.test(row.symbol||"")) continue;
+      const rowUnderlying=["NIFTY","BANKNIFTY","SENSEX"].includes(row.name)?row.name:(row.exch_seg==="MCX"?normalizeMcxName(row.name,row.symbol):null);
+      if(rowUnderlying!==underlying) continue;
+      const expiryWanted=(state.markets[underlying]||{}).optionsExpiry;
+      if(expiryWanted&&row.expiry!==expiryWanted) continue;
+      const strike=Number(row.strike)/100;
+      if(!Number.isFinite(strike)||strike<=0) continue;
+      candidates.push({key,quote,row,strike});
+    }
+    if(candidates.length){
+      const strike=[...new Set(candidates.map(x=>x.strike))].sort((a,b)=>Math.abs(a-spot)-Math.abs(b-spot))[0];
+      values.atmStrike=strike;
+      for(const x of candidates.filter(x=>x.strike===strike)){
+        const side=x.row.symbol.endsWith("CE")?"ce":"pe";
+        const rawLtp=Number(x.quote.last_traded_price||0),rawAvg=Number(x.quote.average_traded_price||0);
+        values[side+"AtmLtp"]=rawLtp>0?rawLtp/100:null;
+        values[side+"AtmAvg"]=rawAvg>0?rawAvg/100:null;
+      }
+    }
   }
   for (const side of ["ce","pe"]) {
     const weight = values[side+"AvgWeight"];
@@ -331,7 +356,7 @@ function subscribeIndexOptions(index, spot) {
     const expiryDate = parseExpiry(expiry);
     const today = new Date(); today.setHours(0,0,0,0);
     const expiryLabel = expiryDate.toDateString() === today.toDateString() ? "Expiry Today" : "Expiry " + expiryDate.toLocaleDateString("en-IN", { weekday: "short" });
-    if (state.markets[index.name]) state.markets[index.name].expiry = expiryLabel;
+    if (state.markets[index.name]) { state.markets[index.name].expiry = expiryLabel; state.markets[index.name].optionsExpiry = expiry; }
     indexOptionsInitialized.add(index.name);
     sendSubscription(index.optionExchange, 3, selected.map((row) => String(row.token)));
     queuePreviousCloseOi(selected);
