@@ -54,5 +54,27 @@ fetch("/api/status").then(r=>r.json()).then(s=>{
   document.getElementById("serverState").textContent = "STATUS UNAVAILABLE";
 });
 </script>
+<script>
+async function rajRefresh(){
+  try{
+    const s=await fetch("/api/status",{cache:"no-store"}).then(r=>r.json());
+    const title=document.getElementById("connectionTitle");
+    const detail=document.getElementById("connectionText");
+    const status=document.getElementById("serverState");
+    if(status) status.textContent=s.server==="online"?"SERVER ONLINE":"SERVER ISSUE";
+    if(title && detail){
+      if(!s.credentialsConfigured){title.textContent="Angel One credentials missing";detail.textContent="Check the four secrets in Render Environment settings.";}
+      else if(s.login==="authenticated" && s.websocket==="connected"){title.textContent="Angel One login successful · WebSocket connected";detail.textContent="Authenticated session is ready. Market instruments still need to be subscribed before ticks and option metrics can appear.";}
+      else if(s.login==="failed"){title.textContent="Angel One login failed";detail.textContent=s.lastError||"Verify credentials and check Render logs.";}
+      else {title.textContent="Angel One: "+s.login;detail.textContent="Waiting for broker authentication.";}
+    }
+    const meta=document.getElementById("connectionMeta");
+    if(meta) meta.textContent="WebSocket: "+s.websocket+" · Ticks: "+s.tickCount+(s.lastTickAt?" · Last tick: "+new Date(s.lastTickAt).toLocaleTimeString():" · No market ticks yet");
+    const feed=document.getElementById("feedState");
+    if(feed) feed.textContent=s.feed;
+  }catch(e){}
+}
+rajRefresh();setInterval(rajRefresh,5000);
+</script>
 </body>
 </html>
