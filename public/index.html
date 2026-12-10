@@ -64,6 +64,7 @@
 .ticker-name{font-size:16px;font-weight:750;letter-spacing:.2px;color:#edf4ff}
 .expiry{font-size:11px;font-weight:700;color:#dce7ff;background:#293c78;border:1px solid #4059a2;border-radius:7px;padding:4px 7px;white-space:nowrap}
 #tickerSENSEX .expiry{background:#103c39;border-color:#1b806e;color:#7bf0c5}
+#tickerCRUDEOILM .expiry,#tickerNATURALGASMINI .expiry{background:#3b2b18;border-color:#9b6a2d;color:#ffd27b}
 .ticker-line{display:flex;align-items:baseline;gap:8px}
 .ticker-price{font-size:23px;font-weight:800;letter-spacing:-.4px;color:#edf4ff;white-space:nowrap}
 .ticker-change{font-size:13px;color:#a9b7ca;white-space:nowrap}
@@ -95,6 +96,16 @@
         <div class="ticker-head"><span class="ticker-name">BANKNIFTY</span><span class="expiry" id="bankniftyExpiry">Expiry —</span></div>
         <div class="ticker-line"><span class="ticker-price" id="bankniftyTickerPrice">—</span></div>
         <div class="ticker-change" id="bankniftyTickerChange">Change unavailable</div>
+      </div>
+      <div class="ticker-item flat" id="tickerCRUDEOILM">
+        <div class="ticker-head"><span class="ticker-name">CRUDEOIL MINI</span><span class="expiry mcx-expiry">MCX</span></div>
+        <div class="ticker-line"><span class="ticker-price">—</span></div>
+        <div class="ticker-change">MCX feed pending</div>
+      </div>
+      <div class="ticker-item flat" id="tickerNATURALGASMINI">
+        <div class="ticker-head"><span class="ticker-name">NATURALGAS MINI</span><span class="expiry mcx-expiry">MCX</span></div>
+        <div class="ticker-line"><span class="ticker-price">—</span></div>
+        <div class="ticker-change">MCX feed pending</div>
       </div>
     </div>
   </div>
