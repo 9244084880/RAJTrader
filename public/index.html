@@ -36,55 +36,46 @@
   </div>
   <div class="section"><h2>Options analysis</h2><small>Awaiting live contracts</small></div>
   <div class="metrics">
-    <div class="metric"><label>CE vs PE Volume</label><b>—</b><div class="empty">No live data</div></div>
-    <div class="metric"><label>Volume ratio</label><b>—</b><div class="empty">No live data</div></div>
-    <div class="metric"><label>Open Interest</label><b>—</b><div class="empty">No live data</div></div>
-    <div class="metric"><label>Change in OI</label><b>—</b><div class="empty">No live data</div></div>
+    <div class="metric"><label>CE vs PE Volume</label><b id="cepeVolume">—</b><div class="empty" id="cepeVolumeHint">No live data</div></div>
+    <div class="metric"><label>Volume ratio</label><b id="volumeRatio">—</b><div class="empty" id="volumeRatioHint">No live data</div></div>
+    <div class="metric"><label>Open Interest</label><b id="oiCompare">—</b><div class="empty" id="oiHint">No live data</div></div>
+    <div class="metric"><label>Change in OI</label><b id="changeOiCompare">—</b><div class="empty" id="changeOiHint">No live data</div></div>
   </div>
   <footer>RAJTrader · Data will appear only after authenticated Angel One feed integration. Market data may be delayed or unavailable during exchange hours or broker outages.</footer>
 </main>
 <script>
 const marketIds={NIFTY:["niftyValue","niftyStatus"],BANKNIFTY:["bankniftyValue","bankniftyStatus"],SENSEX:["sensexValue","sensexStatus"]};
+const fmt=n=>Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+function setText(id,value){const el=document.getElementById(id);if(el)el.textContent=value;}
 async function rajRefresh(){
  try{
   const s=await fetch("/api/status",{cache:"no-store"}).then(r=>r.json());
-  document.getElementById("serverState").textContent=s.server==="online"?"SERVER ONLINE":"SERVER ISSUE";
-  const title=document.getElementById("connectionTitle"), detail=document.getElementById("connectionText");
-  if(!s.credentialsConfigured){title.textContent="Angel One credentials missing";detail.textContent="Check the four secrets in Render Environment settings.";}
-  else if(s.login==="failed"){title.textContent="Angel One login failed";detail.textContent=s.lastError||"Check Render logs.";}
-  else if(s.login==="authenticated"&&s.websocket==="connected"){title.textContent="Angel One login successful · WebSocket connected";detail.textContent="Instrument master: "+s.instrumentMaster+" · Subscribed tokens: "+s.subscribedTokens+" · Option contracts: "+s.optionContracts+" · Ticks: "+s.tickCount;}
-  else{title.textContent="Angel One: "+s.login;detail.textContent="Waiting for broker authentication.";}
-  document.getElementById("feedState").textContent="Live feed: "+s.feed;
+  setText("serverState",s.server==="online"?"SERVER ONLINE":"SERVER ISSUE");
+  if(!s.credentialsConfigured){setText("connectionTitle","Angel One credentials missing");setText("connectionText","Check the four secrets in Render Environment settings.");}
+  else if(s.login==="failed"){setText("connectionTitle","Angel One login failed");setText("connectionText",s.lastError||"Check Render logs.");}
+  else if(s.login==="authenticated"&&s.websocket==="connected"){setText("connectionTitle","Angel One login successful · WebSocket connected");setText("connectionText","Instrument master: "+s.instrumentMaster+" · Subscribed tokens: "+s.subscribedTokens+" · Option contracts: "+s.optionContracts+" · Ticks: "+s.tickCount);}
+  else{setText("connectionTitle","Angel One: "+s.login);setText("connectionText","Waiting for broker authentication.");}
+  setText("feedState","Live feed: "+s.feed);
   for(const [name,ids] of Object.entries(marketIds)){
-   const m=s.markets&&s.markets[name], value=document.getElementById(ids[0]), status=document.getElementById(ids[1]);
-   if(m&&Number.isFinite(m.ltp)){value.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});status.textContent="● Live spot tick";}
-   else{value.textContent="—";status.textContent="● Awaiting broker feed";}
+   const m=s.markets&&s.markets[name];
+   if(m&&Number.isFinite(m.ltp)){setText(ids[0],m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}));setText(ids[1],"● Live spot tick");}
+   else{setText(ids[0],"—");setText(ids[1],"● Awaiting broker feed");}
   }
- }catch(e){document.getElementById("serverState").textContent="STATUS UNAVAILABLE";}
+  const o=s.optionMetrics||{}, live=Number(o.liveContracts||0);
+  if(live){
+   setText("cepeVolume",fmt(o.ceVolume)+" / "+fmt(o.peVolume));
+   setText("cepeVolumeHint","CE volume / PE volume");
+   const vr=o.ceVolume&&o.peVolume?Math.max(o.ceVolume,o.peVolume)/Math.min(o.ceVolume,o.peVolume):null;
+   setText("volumeRatio",vr?vr.toFixed(2)+"×": "—");
+   setText("volumeRatioHint",o.ceVolume>o.peVolume?"CE volume higher":o.peVolume>o.ceVolume?"PE volume higher":"Equal volume");
+   setText("oiCompare",fmt(o.ceOI)+" / "+fmt(o.peOI));
+   setText("oiHint","CE OI / PE OI");
+   setText("changeOiCompare",fmt(o.ceChangeOI)+" / "+fmt(o.peChangeOI));
+   setText("changeOiHint","CE change OI / PE change OI · "+live+" live contracts");
+  }
+ }catch(e){setText("serverState","STATUS UNAVAILABLE");}
 }
 rajRefresh();setInterval(rajRefresh,3000);
-</script>
-<script>
-async function rajRefresh(){
-  try{
-    const s=await fetch("/api/status",{cache:"no-store"}).then(r=>r.json());
-    const title=document.getElementById("connectionTitle");
-    const detail=document.getElementById("connectionText");
-    const status=document.getElementById("serverState");
-    if(status) status.textContent=s.server==="online"?"SERVER ONLINE":"SERVER ISSUE";
-    if(title && detail){
-      if(!s.credentialsConfigured){title.textContent="Angel One credentials missing";detail.textContent="Check the four secrets in Render Environment settings.";}
-      else if(s.login==="authenticated" && s.websocket==="connected"){title.textContent="Angel One login successful · WebSocket connected";detail.textContent="Authenticated session is ready. Market instruments still need to be subscribed before ticks and option metrics can appear.";}
-      else if(s.login==="failed"){title.textContent="Angel One login failed";detail.textContent=s.lastError||"Verify credentials and check Render logs.";}
-      else {title.textContent="Angel One: "+s.login;detail.textContent="Waiting for broker authentication.";}
-    }
-    const meta=document.getElementById("connectionMeta");
-    if(meta) meta.textContent="WebSocket: "+s.websocket+" · Ticks: "+s.tickCount+(s.lastTickAt?" · Last tick: "+new Date(s.lastTickAt).toLocaleTimeString():" · No market ticks yet");
-    const feed=document.getElementById("feedState");
-    if(feed) feed.textContent=s.feed;
-  }catch(e){}
-}
-rajRefresh();setInterval(rajRefresh,5000);
 </script>
 </body>
 </html>
