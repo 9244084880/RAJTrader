@@ -77,7 +77,7 @@
 .expiry-tag{font-size:11px;padding:5px 8px;border-radius:7px;background:#293c78;border:1px solid #5067a5;color:#e3ecff;white-space:nowrap}
 .market-price{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:8px 0 14px;flex-wrap:wrap}
 .market-price>b{font-size:26px;color:#fff}
-.market-price>span{font-size:12px;color:#b8c5d6}
+.market-price>span{font-size:12px;color:#b8c5d6}.market-price>span.up{color:#20d99a;font-weight:700}.market-price>span.down{color:#ff7187;font-weight:700}.market-price>span.flat{color:#b8c5d6}
 .market-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .data-row{grid-column:1/-1;border-top:1px solid #ffffff25;padding-top:11px}
 .data-row h4{margin:0 0 8px;font-size:13px;color:#c4d5ed;font-weight:600}
@@ -152,7 +152,7 @@ async function rajRefresh(){
   setText("feedState","Live feed: "+s.feed);
   for(const [name,ids] of Object.entries(marketIds)){
    const m=s.markets&&s.markets[name];
-   if(m&&Number.isFinite(m.ltp)){const el=document.getElementById(ids[0]);if(el)el.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});setText(ids[1],"● Live spot tick");previousLtp[name]=m.ltp; const cardKey=name==="CRUDEOILM"?"crude":name==="NATURALGASMINI"?"gas":name.toLowerCase();setText(cardKey+"CardExpiry",m.expiry||"Expiry —");setText(cardKey+"CardChange",m.change!==null&&m.change!==undefined&&Number.isFinite(Number(m.change))?("Day "+(Number(m.change)>=0?"+":"")+fmt(m.change)+" ("+(Number(m.changePercent)>=0?"+":"")+Number(m.changePercent||0).toFixed(2)+"%)"):"Day change unavailable");
+   if(m&&Number.isFinite(m.ltp)){const el=document.getElementById(ids[0]);if(el)el.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});setText(ids[1],"● Live spot tick");previousLtp[name]=m.ltp; const cardKey=name==="CRUDEOILM"?"crude":name==="NATURALGASMINI"?"gas":name.toLowerCase();setText(cardKey+"CardExpiry",m.expiry||"Expiry —");const changeEl=document.getElementById(cardKey+"CardChange");if(changeEl){changeEl.classList.remove("up","down","flat");if(m.change!==null&&m.change!==undefined&&Number.isFinite(Number(m.change))){const ch=Number(m.change),pct=Number(m.changePercent||0),up=ch>0,down=ch<0;changeEl.classList.add(up?"up":down?"down":"flat");changeEl.textContent=(up?"▲ +":down?"▼ ":"● ")+fmt(ch)+" ("+(pct>0?"+":"")+pct.toFixed(2)+"%)";}else{changeEl.classList.add("flat");changeEl.textContent="Change unavailable";}}
     const key=name==="CRUDEOILM"?"crude":name==="NATURALGASMINI"?"gas":name.toLowerCase(),ticker=document.getElementById("ticker"+name);
     if(ticker){const price=document.getElementById(key+"TickerPrice"),change=document.getElementById(key+"TickerChange"),expiry=document.getElementById(key+"Expiry");
      if(price)price.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
