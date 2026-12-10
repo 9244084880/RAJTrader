@@ -12,7 +12,7 @@ const state = {
   lastTickAt: null, tickCount: 0, lastError: null, profile: null,
   instrumentMaster: "not_loaded", subscribedTokens: 0, optionContracts: 0,
   markets: { NIFTY: null, BANKNIFTY: null, SENSEX: null },
-  optionMetrics: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX"].map(name => [name, { ceVolume: 0, peVolume: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, liveContracts: 0 }]))
+  optionMetrics: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX"].map(name => [name, { ceVolume: 0, peVolume: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, ceAvgPrice: null, peAvgPrice: null, liveContracts: 0 }]))
 };
 const INDEXES = [
   { name: "NIFTY", exchangeType: 1, token: "99926000", optionExchange: 2, masterName: "NIFTY", step: 50 },
@@ -20,6 +20,7 @@ const INDEXES = [
   { name: "SENSEX", exchangeType: 3, token: "99919000", optionExchange: 4, masterName: "SENSEX", step: 100 }
 ];
 const tickByToken = new Map();
+const firstOiByToken = new Map();
 const subscribed = new Set();
 const indexOptionsInitialized = new Set();
 let instrumentRows = [];
@@ -140,15 +141,30 @@ function updateOptionMetrics(token, tick) {
   if (!row || !/CE$|PE$/.test(row.symbol || "")) return;
   const underlying = row.name;
   if (!["NIFTY","BANKNIFTY","SENSEX"].includes(underlying)) return;
-  const values = { ceVolume: 0, peVolume: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, liveContracts: 0 };
+  if (!firstOiByToken.has(token) && Number.isFinite(Number(tick.open_interest))) firstOiByToken.set(token, Number(tick.open_interest));
+  const values = { ceVolume:0, peVolume:0, ceOI:0, peOI:0, ceChangeOI:0, peChangeOI:0, ceAvgPrice:null, peAvgPrice:null, ceAvgPriceWeighted:0, peAvgPriceWeighted:0, ceAvgWeight:0, peAvgWeight:0, liveContracts:0 };
   for (const [key, quote] of tickByToken.entries()) {
     const instrument = instrumentByToken.get(key);
     if (!instrument || instrument.name !== underlying || !/CE$|PE$/.test(instrument.symbol || "")) continue;
     const side = instrument.symbol.endsWith("CE") ? "ce" : "pe";
-    values[side + "Volume"] += Number(quote.vol_traded || 0);
-    values[side + "OI"] += Number(quote.open_interest || 0);
-    values[side + "ChangeOI"] += Number(quote.open_interest_change || 0);
-    values.liveContracts += 1;
+    const volume = Number(quote.volume_trade_for_the_day ?? quote.vol_traded ?? 0);
+    const oi = Number(quote.open_interest ?? 0);
+    const baseline = firstOiByToken.get(key);
+    const avgRaw = Number(quote.average_traded_price ?? 0);
+    const avgPrice = avgRaw > 0 ? avgRaw / 100 : null;
+    values[side+"Volume"] += Number.isFinite(volume) ? volume : 0;
+    values[side+"OI"] += Number.isFinite(oi) ? oi : 0;
+    if (Number.isFinite(oi) && Number.isFinite(baseline)) values[side+"ChangeOI"] += oi - baseline;
+    if (avgPrice && volume > 0) {
+      values[side+"AvgPriceWeighted"] += avgPrice * volume;
+      values[side+"AvgWeight"] += volume;
+    }
+    values.liveContracts++;
+  }
+  for (const side of ["ce","pe"]) {
+    const weight = values[side+"AvgWeight"];
+    values[side+"AvgPrice"] = weight > 0 ? values[side+"AvgPriceWeighted"] / weight : null;
+    delete values[side+"AvgPriceWeighted"]; delete values[side+"AvgWeight"];
   }
   state.optionMetrics[underlying] = values;
 }
