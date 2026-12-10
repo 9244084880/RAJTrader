@@ -11,7 +11,8 @@ const state = {
   websocket: "disconnected", feed: "not_subscribed", liveData: false,
   lastTickAt: null, tickCount: 0, lastError: null, profile: null,
   instrumentMaster: "not_loaded", subscribedTokens: 0, optionContracts: 0,
-  markets: { NIFTY: null, BANKNIFTY: null, SENSEX: null }
+  markets: { NIFTY: null, BANKNIFTY: null, SENSEX: null },
+  optionMetrics: { ceVolume: 0, peVolume: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, liveContracts: 0 }
 };
 const INDEXES = [
   { name: "NIFTY", exchangeType: 1, token: "99926000", optionExchange: 2, masterName: "NIFTY", step: 50 },
@@ -22,6 +23,7 @@ const tickByToken = new Map();
 const subscribed = new Set();
 const indexOptionsInitialized = new Set();
 let instrumentRows = [];
+const instrumentByToken = new Map();
 let smartApi = null;
 let marketSocket = null;
 let loginPromise = null;
@@ -91,6 +93,7 @@ async function loadInstrumentMaster() {
     const response = await fetch("https://margincalculator.angelone.in/OpenAPI_File/files/OpenAPIScripMaster.json");
     if (!response.ok) throw new Error("Instrument master HTTP " + response.status);
     instrumentRows = await response.json();
+    for (const row of instrumentRows) instrumentByToken.set(String(row.token), row);
     state.instrumentMaster = "loaded";
     console.log("Instrument master loaded:", instrumentRows.length, "rows");
   } catch (err) {
@@ -119,7 +122,10 @@ function handleTick(tick) {
   state.liveData = true;
   state.lastError = null;
   const token = String(tick && tick.token || "").replace(/"/g, "");
-  if (token) tickByToken.set(token, tick);
+  if (token) {
+    tickByToken.set(token, tick);
+    updateOptionMetrics(token, tick);
+  }
   for (const index of INDEXES) {
     if (token !== index.token) continue;
     const raw = Number(tick.last_traded_price || 0);
@@ -128,6 +134,21 @@ function handleTick(tick) {
     subscribeIndexOptions(index, ltp);
   }
   if (state.subscribedTokens > 0) state.feed = "market_ticks_receiving";
+}
+function updateOptionMetrics(token, tick) {
+  const row = instrumentByToken.get(token);
+  if (!row || !/CE$|PE$/.test(row.symbol || "")) return;
+  const values = { ceVolume: 0, peVolume: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, liveContracts: 0 };
+  for (const [key, quote] of tickByToken.entries()) {
+    const instrument = instrumentByToken.get(key);
+    if (!instrument || !/CE$|PE$/.test(instrument.symbol || "")) continue;
+    const side = instrument.symbol.endsWith("CE") ? "ce" : "pe";
+    values[side + "Volume"] += Number(quote.vol_traded || 0);
+    values[side + "OI"] += Number(quote.open_interest || 0);
+    values[side + "ChangeOI"] += Number(quote.open_interest_change || 0);
+    values.liveContracts += 1;
+  }
+  state.optionMetrics = values;
 }
 function parseExpiry(value) {
   const match = String(value || "").match(/^(\d{1,2})([A-Z]{3})(\d{4})$/i);
@@ -170,7 +191,8 @@ function publicStatus() {
     tickCount: state.tickCount, lastTickAt: state.lastTickAt,
     profile: state.profile, lastError: state.lastError,
     instrumentMaster: state.instrumentMaster, subscribedTokens: state.subscribedTokens,
-    optionContracts: state.optionContracts, markets: state.markets
+    optionContracts: state.optionContracts, markets: state.markets,
+    optionMetrics: state.optionMetrics
   };
 }
 const server = http.createServer(async (req, res) => {
