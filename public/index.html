@@ -70,24 +70,6 @@
 
 .pill{color:#22d68a!important;border-color:#22a875!important;background:#102c26!important}
 
-/* Restored compact live index ticker strip */
-.ticker-wrap{width:100%;overflow-x:auto;overflow-y:hidden;background:#101a2c;border-top:1px solid #26364d;border-bottom:1px solid #26364d;scrollbar-width:thin;scrollbar-color:#4d6fae #101a2c}
-.ticker-track{display:flex;min-width:max-content}
-.ticker-item{width:240px;min-height:102px;padding:12px 16px;border-right:1px solid #344258;display:flex;flex-direction:column;justify-content:center;gap:5px}
-.ticker-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.ticker-name{font-size:16px;font-weight:750;letter-spacing:.2px;color:#edf4ff}
-.expiry{font-size:11px;font-weight:700;color:#dce7ff;background:#293c78;border:1px solid #4059a2;border-radius:7px;padding:4px 7px;white-space:nowrap}
-#tickerSENSEX .expiry{background:#103c39;border-color:#1b806e;color:#7bf0c5}
-#tickerCRUDEOILM .expiry,#tickerNATURALGASMINI .expiry{background:#3b2b18;border-color:#9b6a2d;color:#ffd27b}
-.ticker-line{display:flex;align-items:baseline;gap:8px}
-.ticker-price{font-size:23px;font-weight:800;letter-spacing:-.4px;color:#edf4ff;white-space:nowrap}
-.ticker-change{font-size:13px;color:#a9b7ca;white-space:nowrap}
-.ticker-item.up .ticker-price,.ticker-item.up .ticker-change{color:#20d69a}
-.ticker-item.down .ticker-price,.ticker-item.down .ticker-change{color:#ff6577}
-.ticker-item.flat .ticker-price{color:#edf4ff}
-.ticker-change .arrow{font-size:12px}
-@media(max-width:480px){.ticker-item{width:225px;padding:11px 14px}.ticker-price{font-size:21px}}
-
 /* User-approved two-column CE/PE trading-card layout */
 .market{padding:17px!important;min-height:0!important}
 .market-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -114,35 +96,6 @@
   <div class="top"><div class="brand">RAJ<span>Trader</span></div><div class="pill" id="serverState">Checking server…</div></div>
   <h1>Market Pulse</h1>
   <p class="sub">Indian markets · Angel One connection</p>
-  <div class="ticker-wrap" aria-label="Live market index ticker">
-    <div class="ticker-track">
-      <div class="ticker-item flat" id="tickerNIFTY">
-        <div class="ticker-head"><span class="ticker-name">NIFTY</span><span class="expiry" id="niftyExpiry">Expiry —</span></div>
-        <div class="ticker-line"><span class="ticker-price" id="niftyTickerPrice">—</span></div>
-        <div class="ticker-change" id="niftyTickerChange">Change unavailable</div>
-      </div>
-      <div class="ticker-item flat" id="tickerSENSEX">
-        <div class="ticker-head"><span class="ticker-name">SENSEX</span><span class="expiry" id="sensexExpiry">Expiry —</span></div>
-        <div class="ticker-line"><span class="ticker-price" id="sensexTickerPrice">—</span></div>
-        <div class="ticker-change" id="sensexTickerChange">Change unavailable</div>
-      </div>
-      <div class="ticker-item flat" id="tickerBANKNIFTY">
-        <div class="ticker-head"><span class="ticker-name">BANKNIFTY</span><span class="expiry" id="bankniftyExpiry">Expiry —</span></div>
-        <div class="ticker-line"><span class="ticker-price" id="bankniftyTickerPrice">—</span></div>
-        <div class="ticker-change" id="bankniftyTickerChange">Change unavailable</div>
-      </div>
-      <div class="ticker-item flat" id="tickerCRUDEOILM">
-        <div class="ticker-head"><span class="ticker-name">CRUDEOIL MINI</span><span class="expiry mcx-expiry" id="crudeExpiry">MCX</span></div>
-        <div class="ticker-line"><span class="ticker-price" id="crudeTickerPrice">—</span></div>
-        <div class="ticker-change" id="crudeTickerChange">Waiting for MCX tick</div>
-      </div>
-      <div class="ticker-item flat" id="tickerNATURALGASMINI">
-        <div class="ticker-head"><span class="ticker-name">NATURALGAS MINI</span><span class="expiry mcx-expiry" id="gasExpiry">MCX</span></div>
-        <div class="ticker-line"><span class="ticker-price" id="gasTickerPrice">—</span></div>
-        <div class="ticker-change" id="gasTickerChange">Waiting for MCX tick</div>
-      </div>
-    </div>
-  </div>
   <div class="notice">
     <strong id="connectionTitle">Broker connection setup required</strong>
     <p id="connectionText">This dashboard is online, but live market data is not connected yet. No sample values are shown as live data.</p>
