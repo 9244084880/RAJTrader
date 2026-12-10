@@ -20,6 +20,7 @@ const INDEXES = [
 ];
 const tickByToken = new Map();
 const subscribed = new Set();
+const indexOptionsInitialized = new Set();
 let instrumentRows = [];
 let smartApi = null;
 let marketSocket = null;
@@ -135,6 +136,7 @@ function parseExpiry(value) {
   return new Date(Number(match[3]), months[match[2].toUpperCase()], Number(match[1]));
 }
 function subscribeIndexOptions(index, spot) {
+  if (indexOptionsInitialized.has(index.name)) return;
   if (!instrumentRows.length || !Number.isFinite(spot) || spot <= 0) return;
   const expiryRows = instrumentRows.filter((row) =>
     row.exch_seg === (index.optionExchange === 2 ? "NFO" : "BFO") &&
@@ -154,6 +156,7 @@ function subscribeIndexOptions(index, spot) {
   const chosen = strikes.slice(Math.max(0, strikes.indexOf(atm)-5), strikes.indexOf(atm)+6);
   const selected = chain.filter((row) => chosen.includes(Number(row.strike)/100) && /CE$|PE$/.test(row.symbol));
   if (selected.length) {
+    indexOptionsInitialized.add(index.name);
     sendSubscription(index.optionExchange, 3, selected.map((row) => String(row.token)));
     state.optionContracts = subscribed.size - INDEXES.length;
     console.log(index.name, "options subscribed:", selected.length, "expiry:", expiry, "ATM:", atm);
