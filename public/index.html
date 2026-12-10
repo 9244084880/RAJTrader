@@ -110,6 +110,17 @@
 .chain-signals .above{color:#22d68a}.chain-signals .below{color:#ff6577}
 
 .chain-selector-section{margin-top:30px;padding:15px;border:1px solid #38536f;border-radius:15px;background:linear-gradient(145deg,#101f35,#171b35);box-shadow:0 8px 22px #0003}.chain-select-label{display:block;color:#c4d5ed;font-size:12px;margin:0 0 6px}.chain-market-select{width:100%;padding:12px;border-radius:9px;border:1px solid #52739a;background:#0c192b;color:#edf4ff;font:inherit;margin-bottom:14px}.chain-selector-section .chain-preview{margin:0}
+
+.paper-panel{margin-top:28px;padding:16px;border:1px solid #3979a7;border-radius:15px;background:linear-gradient(145deg,#10253b,#171b35);box-shadow:0 8px 24px #0004}
+.paper-note{font-size:12px;color:#c4d5ed;line-height:1.5}
+.paper-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.paper-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#c4d5ed}
+.paper-form select,.paper-form input{width:100%;padding:11px;border:1px solid #496783;border-radius:8px;background:#0b1728;color:#fff;font:inherit}
+.paper-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.paper-actions button,.paper-exit{padding:12px;border:0;border-radius:9px;font-weight:800;color:#fff;font-size:14px}
+.paper-buy{background:#08784f}.paper-sell{background:#a72e49}.paper-exit{background:#46566c;padding:7px 10px;font-size:11px}
+.paper-message{font-size:12px;color:#ffd166;min-height:20px;margin:8px 0 15px}.paper-panel h3{font-size:14px;margin:16px 0 8px}
+.paper-list{display:grid;gap:8px}.paper-trade{padding:11px;border:1px solid #40536d;border-radius:9px;background:#091626;font-size:12px;display:grid;gap:5px}.paper-trade strong{color:#fff}.paper-trade .pnl-pos{color:#22d68a}.paper-trade .pnl-neg{color:#ff7187}
+@media(min-width:600px){.paper-form{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -170,6 +181,20 @@
       </div>
       <div class="chain-signals"><span id="selectedCeSignal">CE waiting for live quote</span><span id="selectedPeSignal">PE waiting for live quote</span></div>
     </div>
+  </section>
+
+  <section class="paper-panel" id="paperTrading">
+    <div class="section"><h2>Paper Trading</h2><small>Virtual trades · No real orders</small></div>
+    <p class="paper-note">Live option LTP par simulated trade. Angel One account mein koi order place nahi hoga.</p>
+    <div class="paper-form">
+      <label>Market<select id="paperMarket"><option value="NIFTY">NIFTY</option><option value="BANKNIFTY">BANKNIFTY</option><option value="SENSEX">SENSEX</option><option value="CRUDEOILM">CRUDEOIL MINI</option><option value="NATURALGASMINI">NATURALGAS MINI</option></select></label>
+      <label>Option<select id="paperOption"><option value="CE">CE CALL</option><option value="PE">PE PUT</option></select></label>
+      <label>Lots<input id="paperLots" type="number" min="1" max="20" step="1" value="1"></label>
+    </div>
+    <div class="paper-actions"><button id="paperBuy" class="paper-buy">BUY</button><button id="paperSell" class="paper-sell">SELL</button></div>
+    <div id="paperMessage" class="paper-message">Live option quote aane par paper trade available hoga.</div>
+    <h3>Open Positions</h3><div id="paperOpen" class="paper-list">No open paper positions</div>
+    <h3>Closed Trade History</h3><div id="paperClosed" class="paper-list">No closed trades</div>
   </section>
   <footer>RAJTrader · CE/PE volume, OI and change in OI are shown inside each market card. Green marks the higher side and red the lower side. MCX values appear only after live MCX contracts are connected.</footer>
 </main>
@@ -273,6 +298,37 @@ async function rajRefresh(){
 }
 document.getElementById("chainMarketSelect")?.addEventListener("change",()=>rajRefresh());
 rajRefresh();setInterval(rajRefresh,3000);
+
+async function paperRequest(url,body){
+ const r=await fetch(url,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
+ const data=await r.json();if(!r.ok||data.ok===false)throw new Error(data.message||"Paper trade request failed");return data;
+}
+function money(v){return "₹"+Number(v||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});}
+async function openPaper(action){
+ const message=document.getElementById("paperMessage");message.textContent="Processing simulated "+action+"...";
+ try{
+  const result=await paperRequest("/api/paper/order",{market:document.getElementById("paperMarket").value,optionType:document.getElementById("paperOption").value,action,lots:Number(document.getElementById("paperLots").value)});
+  message.textContent=result.position.symbol+" · "+action+" · "+result.position.quantity+" qty @ "+money(result.position.entryPrice)+" · Paper trade only.";
+  await refreshPaper();
+ }catch(e){message.textContent=e.message;}
+}
+async function exitPaper(id){
+ const message=document.getElementById("paperMessage");message.textContent="Closing paper position...";
+ try{const r=await paperRequest("/api/paper/exit",{id});message.textContent="Paper position closed · P&L "+money(r.position.pnl);await refreshPaper();}
+ catch(e){message.textContent=e.message;}
+}
+async function refreshPaper(){
+ try{
+  const data=await paperRequest("/api/paper");
+  const open=document.getElementById("paperOpen"),closed=document.getElementById("paperClosed");
+  open.innerHTML=data.open.length?data.open.map(p=>'<div class="paper-trade"><strong>'+p.market+' · '+p.symbol+' · '+p.action+'</strong><span>Entry '+money(p.entryPrice)+' · LTP '+(p.ltp?money(p.ltp):"—")+' · Qty '+p.quantity+'</span><span class="'+(p.pnl>=0?"pnl-pos":"pnl-neg")+'">Unrealized P&L: '+(p.pnl===null?"—":money(p.pnl))+'</span><button class="paper-exit" data-paper-exit="'+p.id+'">EXIT POSITION</button></div>').join(""):"No open paper positions";
+  closed.innerHTML=data.closed.length?data.closed.map(p=>'<div class="paper-trade"><strong>'+p.market+' · '+p.symbol+' · '+p.action+'</strong><span>Entry '+money(p.entryPrice)+' → Exit '+money(p.exitPrice)+' · Qty '+p.quantity+'</span><span class="'+(p.pnl>=0?"pnl-pos":"pnl-neg")+'">Realized P&L: '+money(p.pnl)+'</span></div>').join(""):"No closed trades";
+  document.querySelectorAll("[data-paper-exit]").forEach(b=>b.addEventListener("click",()=>exitPaper(b.dataset.paperExit)));
+ }catch(e){document.getElementById("paperMessage").textContent=e.message;}
+}
+document.getElementById("paperBuy")?.addEventListener("click",()=>openPaper("BUY"));
+document.getElementById("paperSell")?.addEventListener("click",()=>openPaper("SELL"));
+refreshPaper();setInterval(refreshPaper,3000);
 </script>
 </body>
 </html>
