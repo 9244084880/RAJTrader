@@ -34,6 +34,8 @@ const instrumentByToken = new Map();
 let smartApi = null;
 let marketSocket = null;
 let loginPromise = null;
+const paperPositions = [];
+let paperTradeSeq = 1;
 
 function envReady() {
   return Boolean(process.env.ANGEL_API_KEY && process.env.ANGEL_CLIENT_CODE &&
@@ -406,6 +408,73 @@ const server = http.createServer(async (req, res) => {
   if (pathname === "/health" || pathname === "/api/status") {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
     res.end(JSON.stringify(publicStatus()));
+    return;
+  }
+  if (pathname === "/api/paper" && req.method === "GET") {
+    const open = paperPositions.filter(p => p.status === "OPEN").map(p => {
+      const tick = tickByToken.get(p.token);
+      const ltp = tick && Number(tick.last_traded_price) > 0 ? Number(tick.last_traded_price) / 100 : null;
+      const pnl = ltp === null ? null : (p.action === "BUY" ? ltp - p.entryPrice : p.entryPrice - ltp) * p.quantity;
+      return { ...p, ltp, pnl };
+    });
+    const closed = paperPositions.filter(p => p.status === "CLOSED").slice(-30).reverse();
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ ok:true, open, closed }));
+    return;
+  }
+  if (pathname === "/api/paper/order" && req.method === "POST") {
+    try {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const input = JSON.parse(body || "{}");
+      const market = String(input.market || "");
+      const optionType = String(input.optionType || "").toUpperCase();
+      const action = String(input.action || "").toUpperCase();
+      const lots = Number(input.lots);
+      if (!["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].includes(market) || !["CE","PE"].includes(optionType) || !["BUY","SELL"].includes(action) || !Number.isInteger(lots) || lots < 1 || lots > 20) throw new Error("Market, CE/PE, BUY/SELL aur 1–20 lots select karein.");
+      if (state.websocket !== "connected" || !state.liveData) throw new Error("Live broker ticks available nahi hain. Paper order abhi nahi khola ja sakta.");
+      const metrics = state.optionMetrics[market] || {};
+      if (!Number.isFinite(Number(metrics.atmStrike))) throw new Error("ATM strike available nahi hai.");
+      const marketInfo = state.markets[market] || {};
+      const exchange = market === "NIFTY" || market === "BANKNIFTY" ? "NFO" : market === "SENSEX" ? "BFO" : "MCX";
+      const expiry = marketInfo.optionsExpiry;
+      const row = instrumentRows.find(r => r.exch_seg === exchange && r.expiry === expiry && Number(r.strike)/100 === Number(metrics.atmStrike) && String(r.symbol||"").endsWith(optionType) && (market==="CRUDEOILM"||market==="NATURALGASMINI" ? normalizeMcxName(r.name,r.symbol)===market : r.name===market));
+      if (!row) throw new Error("ATM option contract instrument master mein nahi mila.");
+      const token = String(row.token), tick = tickByToken.get(token);
+      const entryPrice = tick && Number(tick.last_traded_price) > 0 ? Number(tick.last_traded_price)/100 : null;
+      if (!(entryPrice > 0)) throw new Error("Selected ATM option ka live LTP nahi mila.");
+      const lotSize = Number(row.lotsize || row.lot_size || 1);
+      const quantity = lots * lotSize;
+      const pos = { id:"P"+paperTradeSeq++, market, symbol:row.symbol, optionType, strike:Number(metrics.atmStrike), expiry, action, lots, lotSize, quantity, entryPrice, entryAt:new Date().toISOString(), token, status:"OPEN" };
+      paperPositions.push(pos);
+      res.writeHead(201, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" });
+      res.end(JSON.stringify({ ok:true, position:pos, note:"Paper trade only — no broker order sent." }));
+    } catch (err) {
+      res.writeHead(400, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" });
+      res.end(JSON.stringify({ ok:false, message:String(err.message || err) }));
+    }
+    return;
+  }
+  if (pathname === "/api/paper/exit" && req.method === "POST") {
+    try {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const input = JSON.parse(body || "{}");
+      const pos = paperPositions.find(p => p.id === input.id && p.status === "OPEN");
+      if (!pos) throw new Error("Open paper position nahi mili.");
+      const tick = tickByToken.get(pos.token);
+      const exitPrice = tick && Number(tick.last_traded_price) > 0 ? Number(tick.last_traded_price)/100 : null;
+      if (!(exitPrice > 0)) throw new Error("Exit ke liye latest live LTP available nahi hai.");
+      pos.exitPrice = exitPrice;
+      pos.exitAt = new Date().toISOString();
+      pos.pnl = (pos.action === "BUY" ? exitPrice-pos.entryPrice : pos.entryPrice-exitPrice) * pos.quantity;
+      pos.status = "CLOSED";
+      res.writeHead(200, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" });
+      res.end(JSON.stringify({ ok:true, position:pos }));
+    } catch (err) {
+      res.writeHead(400, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" });
+      res.end(JSON.stringify({ ok:false, message:String(err.message || err) }));
+    }
     return;
   }
   if (pathname === "/api/connect" && req.method === "POST") {
