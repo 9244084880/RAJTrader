@@ -12,6 +12,7 @@ const state = {
   lastTickAt: null, tickCount: 0, lastError: null, profile: null,
   instrumentMaster: "not_loaded", subscribedTokens: 0, optionContracts: 0,
   markets: { NIFTY: null, BANKNIFTY: null, SENSEX: null, CRUDEOILM: null, NATURALGASMINI: null },
+  futures: { NIFTY:null, BANKNIFTY:null, SENSEX:null, CRUDEOILM:null, NATURALGASMINI:null },
   optionMetrics: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].map(name => [name, { ceVolume: 0, peVolume: 0, cePreviousOI: 0, pePreviousOI: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, ceOiBaselineCount: 0, peOiBaselineCount: 0, ceAvgPrice: null, peAvgPrice: null, atmStrike: null, ceAtmLtp: null, peAtmLtp: null, ceAtmAvg: null, peAtmAvg: null, liveContracts: 0 }]))
 };
 const INDEXES = [
@@ -85,6 +86,7 @@ async function connectAngelOne() {
     state.feed = "connected_subscribing_indices";
     await loadInstrumentMaster();
     subscribeIndexSpots();
+    subscribeIndexFutures();
     subscribeMcxFutures();
     return true;
   })().catch((err) => {
@@ -123,6 +125,19 @@ function subscribeIndexSpots() {
   for (const index of INDEXES) sendSubscription(index.exchangeType, 2, [index.token]);
   state.feed = "index_spot_subscribed_waiting_for_ticks";
 }
+function subscribeIndexFutures() {
+  for (const index of INDEXES) {
+    const exchange = index.optionExchange === 2 ? "NFO" : "BFO";
+    const rows = instrumentRows.filter(row => row.exch_seg === exchange && row.name === index.masterName && row.instrumenttype === "FUTIDX" && row.expiry && row.token);
+    const expiries = [...new Set(rows.map(row => row.expiry))].sort((a,b) => parseExpiry(a)-parseExpiry(b));
+    const expiry = expiries.find(value => parseExpiry(value) >= new Date(new Date().toDateString()));
+    if (!expiry) { console.warn("No current index future found for", index.name); continue; }
+    const chosen = rows.find(row => row.expiry === expiry);
+    if (!chosen) continue;
+    sendSubscription(index.exchangeType === 1 ? 2 : 4, 2, [String(chosen.token)]);
+    console.log(index.name, "future subscribed:", chosen.symbol, "token:", chosen.token);
+  }
+}
 function handleTick(tick) {
   state.tickCount += 1;
   state.lastTickAt = new Date().toISOString();
@@ -133,6 +148,16 @@ function handleTick(tick) {
     tickByToken.set(token, tick);
     updateOptionMetrics(token, tick);
     const instrument = instrumentByToken.get(token);
+    if (instrument) {
+      const indexFutureName = ["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name) ? instrument.name : null;
+      const isIndexFuture = indexFutureName && instrument.instrumenttype === "FUTIDX";
+      const isMcxFuture = instrument.exch_seg === "MCX" && instrument.instrumenttype === "FUTCOM";
+      if (isIndexFuture || isMcxFuture) {
+        const futureName = indexFutureName || normalizeMcxName(instrument.name, instrument.symbol);
+        const rawLtp = Number(tick.last_traded_price || 0), rawAvg = Number(tick.average_traded_price || 0);
+        state.futures[futureName] = { ltp: rawLtp > 0 ? rawLtp / 100 : null, avgPrice: rawAvg > 0 ? rawAvg / 100 : null, expiry: instrument.expiry || null, symbol: instrument.symbol || null, exchangeTimestamp: tick.exchange_timestamp || null };
+      }
+    }
     if (instrument && instrument.exch_seg === "MCX") {
       const name = normalizeMcxName(instrument.name, instrument.symbol);
       if (name && instrument.instrumenttype === "FUTCOM") {
@@ -372,7 +397,7 @@ function publicStatus() {
     tickCount: state.tickCount, lastTickAt: state.lastTickAt,
     profile: state.profile, lastError: state.lastError,
     instrumentMaster: state.instrumentMaster, subscribedTokens: state.subscribedTokens,
-    optionContracts: state.optionContracts, markets: state.markets,
+    optionContracts: state.optionContracts, markets: state.markets, futures: state.futures,
     optionMetrics: state.optionMetrics, oiBaseline: { ...oiBaselineStats, cached: previousCloseOiByToken.size, pending: oiBaselineQueue.length }, mcxSubscriptions: [...mcxFuturesByName.keys()]
   };
 }
