@@ -16,16 +16,6 @@
     footer{margin-top:26px;color:#73859d;font-size:12px;line-height:1.6;text-align:center}
     @media(min-width:650px){.markets{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-.ticker-wrap{margin:18px -16px 20px;overflow-x:auto;scrollbar-width:none;border-top:1px solid #26364d;border-bottom:1px solid #26364d;background:#111827}
-.ticker-wrap::-webkit-scrollbar{display:none}.ticker{display:flex;min-width:max-content;align-items:stretch}
-.ticker-item{min-width:310px;padding:13px 18px;border-right:1px solid #30394a;display:grid;grid-template-columns:auto auto;gap:8px 14px;align-items:center}
-.ticker-head{display:flex;align-items:center;gap:9px}.ticker-name{font-size:20px;font-weight:750;letter-spacing:.2px}
-.expiry{font-size:12px;padding:5px 10px;border-radius:5px;background:#303c77;color:#dce5ff;font-weight:650}
-.ticker-item:nth-child(2) .expiry{background:#07584e;color:#b9ffeb}
-.ticker-price{font-size:24px;font-weight:750;white-space:nowrap}.ticker-change{font-size:17px;color:#aeb8c8;white-space:nowrap}
-.ticker-change .arrow{font-size:18px;margin-right:5px}.ticker-item.up .ticker-price,.ticker-item.up .ticker-change{color:#22d68a}
-.ticker-item.down .ticker-price,.ticker-item.down .ticker-change{color:#ff6577}.ticker-item.flat .ticker-price{color:#e7eef9}
-@media(max-width:420px){.ticker-item{min-width:290px}.ticker-price{font-size:22px}.ticker-change{font-size:15px}}
 
   
     /* Colourful RAJTrader theme */
@@ -72,9 +62,6 @@
   <div class="top"><div class="brand">RAJ<span>Trader</span></div><div class="pill" id="serverState">Checking server…</div></div>
   <h1>Market Pulse</h1>
   <p class="sub">Indian markets · Angel One connection</p>
-
-  <div class="ticker-wrap" aria-label="Live index ticker"><div class="ticker">
-    <div class="ticker-item flat" id="tickerNIFTY"><div class="ticker-head"><span class="ticker-name">NIFTY</span><span class="expiry" id="niftyExpiry">Expiry —</span></div><div class="ticker-price" id="niftyTickerPrice">—</div><div class="ticker-change" id="niftyTickerChange">—</div></div>
     <div class="ticker-item flat" id="tickerSENSEX"><div class="ticker-head"><span class="ticker-name">SENSEX</span><span class="expiry" id="sensexExpiry">Expiry —</span></div><div class="ticker-price" id="sensexTickerPrice">—</div><div class="ticker-change" id="sensexTickerChange">—</div></div>
     <div class="ticker-item flat" id="tickerBANKNIFTY"><div class="ticker-head"><span class="ticker-name">BANKNIFTY</span><span class="expiry" id="bankniftyExpiry">Expiry —</span></div><div class="ticker-price" id="bankniftyTickerPrice">—</div><div class="ticker-change" id="bankniftyTickerChange">—</div></div>
   </div></div>
