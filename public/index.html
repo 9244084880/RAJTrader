@@ -74,9 +74,9 @@
   </div>
   <div class="section"><h2>Options Day Analysis</h2><small id="optionsState">Waiting for option ticks</small></div>
   <div class="metrics">
-    <div class="metric"><h3>NIFTY</h3><label>CE Volume / PE Volume</label><b id="niftyVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="empty" id="niftyVolHint">Waiting for live contracts</div><div class="ratio" id="niftyVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="niftyOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="niftyOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiChangeRatio">Ratio: —</div><label>CE Day AVG Premium / PE Day AVG Premium</label><b id="niftyAvgPrice" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyAvgPriceHint">CE / PE Day AVG comparison: —</div><label>CE / PE Volume Share</label><b id="niftyVolShare">—</b></div>
-    <div class="metric"><h3>BANKNIFTY</h3><label>CE Volume / PE Volume</label><b id="bankVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="empty" id="bankVolHint">Waiting for live contracts</div><div class="ratio" id="bankVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="bankOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="bankOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiChangeRatio">Ratio: —</div><label>CE Day AVG Premium / PE Day AVG Premium</label><b id="bankAvgPrice" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankAvgPriceHint">CE / PE Day AVG comparison: —</div><label>CE / PE Volume Share</label><b id="bankVolShare">—</b></div>
-    <div class="metric"><h3>SENSEX</h3><label>CE Volume / PE Volume</label><b id="sensexVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="empty" id="sensexVolHint">Waiting for live contracts</div><div class="ratio" id="sensexVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="sensexOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="sensexOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiChangeRatio">Ratio: —</div><label>CE Day AVG Premium / PE Day AVG Premium</label><b id="sensexAvgPrice" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexAvgPriceHint">CE / PE Day AVG comparison: —</div><label>CE / PE Volume Share</label><b id="sensexVolShare">—</b></div>
+    <div class="metric"><h3>NIFTY</h3><label>CE Volume / PE Volume</label><b id="niftyVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="niftyOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="niftyOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiChangeRatio">Ratio: —</div></div>
+    <div class="metric"><h3>BANKNIFTY</h3><label>CE Volume / PE Volume</label><b id="bankVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="bankOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="bankOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiChangeRatio">Ratio: —</div></div>
+    <div class="metric"><h3>SENSEX</h3><label>CE Volume / PE Volume</label><b id="sensexVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="sensexOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="sensexOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiChangeRatio">Ratio: —</div></div>
     <div class="metric"><h3>CRUDEOIL MINI</h3><div class="empty">MCX feed not connected yet. Live CE/PE metrics will appear here after contract subscription.</div></div>
     <div class="metric"><h3>NATURALGAS MINI</h3><div class="empty">MCX feed not connected yet. Live CE/PE metrics will appear here after contract subscription.</div></div>
   </div>
@@ -108,32 +108,20 @@ async function rajRefresh(){
    const o=all[name]||{}, live=Number(o.liveContracts||0); totalLive+=live;
    if(!live) continue;
    setPair(prefix+"Vol",fmt(o.ceVolume),fmt(o.peVolume),o.ceVolume,o.peVolume);
-   setText(prefix+"VolHint","CE volume / PE volume · "+live+" contracts with ticks");
+   
    const ratio=o.ceVolume&&o.peVolume?Math.max(o.ceVolume,o.peVolume)/Math.min(o.ceVolume,o.peVolume):null;
    const ratioText=(a,b,mode="higher")=>{a=Number(a||0);b=Number(b||0);const x=mode==="magnitude"?Math.abs(a):a,y=mode==="magnitude"?Math.abs(b):b;if(!x&&!y)return "Ratio: —";if(x===y)return "Equal · 1.00×";const high=Math.max(x,y),low=Math.min(x,y);return (x>y?"CE":"PE")+" "+(mode==="magnitude"?"change magnitude ":"")+"higher · "+(low?(high/low).toFixed(2)+"×":"No opposite-side value");};
    setText(prefix+"VolRatio",ratioText(o.ceVolume,o.peVolume));
    setPair(prefix+"Oi",fmt(o.ceOI),fmt(o.peOI),o.ceOI,o.peOI);
    setText(prefix+"OiRatio",ratioText(o.ceOI,o.peOI));
    setPair(prefix+"OiChange",fmt(o.ceChangeOI),fmt(o.peChangeOI),o.ceChangeOI,o.peChangeOI,"sign");
-   setText(prefix+"OiChangeRatio",ratioText(o.ceChangeOI,o.peChangeOI,"magnitude"));
-   const totalVol=Number(o.ceVolume||0)+Number(o.peVolume||0);
-   const ceShare=totalVol?Number(o.ceVolume||0)/totalVol*100:null;
-   const peShare=totalVol?Number(o.peVolume||0)/totalVol*100:null;
-   setText(prefix+"VolShare",ceShare===null?"—":ceShare.toFixed(1)+"% / "+peShare.toFixed(1)+"%");
-   const priceFmt=v=>v==null||!Number.isFinite(Number(v))?"—":"₹"+Number(v).toFixed(2);
-   setPair(prefix+"AvgPrice",priceFmt(o.ceAvgPrice),priceFmt(o.peAvgPrice),o.ceAvgPrice,o.peAvgPrice);
-   const ceAvg=Number(o.ceAvgPrice), peAvg=Number(o.peAvgPrice);
-   const avgHint=document.getElementById(prefix+"AvgPriceHint");
-   if(avgHint){
-    avgHint.classList.remove("avg-higher","avg-lower");
-    if(Number.isFinite(ceAvg)&&Number.isFinite(peAvg)&&ceAvg>0&&peAvg>0){
-     const higher=Math.max(ceAvg,peAvg), lower=Math.min(ceAvg,peAvg);
-     const pct=(higher-lower)/lower*100, times=higher/lower;
-     if(ceAvg>peAvg){avgHint.textContent="CE AVG higher / PE lower · "+pct.toFixed(2)+"% ("+times.toFixed(2)+"×)";avgHint.classList.add("avg-higher");}
-     else if(peAvg>ceAvg){avgHint.textContent="PE AVG higher / CE lower · "+pct.toFixed(2)+"% ("+times.toFixed(2)+"×)";avgHint.classList.add("avg-lower");}
-     else{avgHint.textContent="CE / PE Day AVG equal";}
-    }else{avgHint.textContent="CE / PE Day AVG comparison: —";}
-   }
+   const ceCh=Math.abs(Number(o.ceChangeOI||0)), peCh=Math.abs(Number(o.peChangeOI||0));
+   let changeCompare="No change on either side";
+   if(ceCh>peCh) changeCompare="CE change magnitude higher · "+(peCh? (ceCh/peCh).toFixed(2)+"×":"PE change is zero");
+   else if(peCh>ceCh) changeCompare="PE change magnitude higher · "+(ceCh? (peCh/ceCh).toFixed(2)+"×":"CE change is zero");
+   else if(ceCh===peCh && ceCh>0) changeCompare="Equal change magnitude · 1.00×";
+   setText(prefix+"OiChangeRatio",changeCompare);
+
   }
   setText("optionsState",totalLive+" option contracts with received ticks");
  }catch(e){setText("serverState","STATUS UNAVAILABLE");}
