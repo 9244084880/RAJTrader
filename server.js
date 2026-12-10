@@ -20,7 +20,9 @@ const INDEXES = [
   { name: "SENSEX", exchangeType: 3, token: "99919000", optionExchange: 4, masterName: "SENSEX", step: 100 }
 ];
 const tickByToken = new Map();
-const firstOiByToken = new Map();
+const previousCloseOiByToken = new Map();
+const oiBaselineQueue = [];
+let oiBaselineWorkerRunning = false;
 const subscribed = new Set();
 const indexOptionsInitialized = new Set();
 let instrumentRows = [];
@@ -136,25 +138,64 @@ function handleTick(tick) {
   }
   if (state.subscribedTokens > 0) state.feed = "market_ticks_receiving";
 }
+function istDateTime(date) {
+  const d = new Date(date.getTime() + 330 * 60000);
+  return d.getUTCFullYear() + "-" + String(d.getUTCMonth()+1).padStart(2,"0") + "-" + String(d.getUTCDate()).padStart(2,"0") + " " + String(d.getUTCHours()).padStart(2,"0") + ":" + String(d.getUTCMinutes()).padStart(2,"0");
+}
+function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+function queuePreviousCloseOi(rows) {
+  for (const row of rows) {
+    const token = String(row.token);
+    if (!previousCloseOiByToken.has(token) && !oiBaselineQueue.some(item => item.token === token)) oiBaselineQueue.push({ token, exchange: row.exch_seg });
+  }
+  runOiBaselineQueue();
+}
+async function runOiBaselineQueue() {
+  if (oiBaselineWorkerRunning || !smartApi) return;
+  oiBaselineWorkerRunning = true;
+  try {
+    while (oiBaselineQueue.length) {
+      const item = oiBaselineQueue.shift();
+      try {
+        const istNow = new Date(Date.now() + 330 * 60000);
+        const todayStart = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - 330 * 60000);
+        const from = new Date(todayStart.getTime() - 7 * 86400000);
+        const to = new Date(todayStart.getTime() - 60000);
+        const response = await smartApi.getOIData({
+          exchange: item.exchange, symboltoken: item.token, interval: "THREE_MINUTE",
+          fromdate: istDateTime(from), todate: istDateTime(to)
+        });
+        const rows = response && response.status === true && Array.isArray(response.data) ? response.data : [];
+        const previous = rows.filter(x => Number.isFinite(Number(x.oi))).sort((a,b) => new Date(b.time) - new Date(a.time))[0];
+        if (previous) previousCloseOiByToken.set(item.token, Number(previous.oi));
+      } catch (err) {
+        console.error("Previous-close OI baseline failed for", item.token, safeError(err));
+      }
+      await sleep(400);
+    }
+  } finally {
+    oiBaselineWorkerRunning = false;
+    if (oiBaselineQueue.length) runOiBaselineQueue();
+  }
+}
 function updateOptionMetrics(token, tick) {
   const row = instrumentByToken.get(token);
   if (!row || !/CE$|PE$/.test(row.symbol || "")) return;
   const underlying = row.name;
   if (!["NIFTY","BANKNIFTY","SENSEX"].includes(underlying)) return;
-  if (!firstOiByToken.has(token) && Number.isFinite(Number(tick.open_interest))) firstOiByToken.set(token, Number(tick.open_interest));
-  const values = { ceVolume:0, peVolume:0, ceOI:0, peOI:0, ceChangeOI:0, peChangeOI:0, ceAvgPrice:null, peAvgPrice:null, ceAvgPriceWeighted:0, peAvgPriceWeighted:0, ceAvgWeight:0, peAvgWeight:0, liveContracts:0 };
+  const values = { ceVolume:0, peVolume:0, ceOI:0, peOI:0, ceChangeOI:0, peChangeOI:0, ceOiBaselineCount:0, peOiBaselineCount:0, ceAvgPrice:null, peAvgPrice:null, ceAvgPriceWeighted:0, peAvgPriceWeighted:0, ceAvgWeight:0, peAvgWeight:0, liveContracts:0 };
   for (const [key, quote] of tickByToken.entries()) {
     const instrument = instrumentByToken.get(key);
     if (!instrument || instrument.name !== underlying || !/CE$|PE$/.test(instrument.symbol || "")) continue;
     const side = instrument.symbol.endsWith("CE") ? "ce" : "pe";
     const volume = Number(quote.volume_trade_for_the_day ?? quote.vol_traded ?? 0);
     const oi = Number(quote.open_interest ?? 0);
-    const baseline = firstOiByToken.get(key);
+    const baseline = previousCloseOiByToken.get(key);
     const avgRaw = Number(quote.average_traded_price ?? 0);
     const avgPrice = avgRaw > 0 ? avgRaw / 100 : null;
     values[side+"Volume"] += Number.isFinite(volume) ? volume : 0;
     values[side+"OI"] += Number.isFinite(oi) ? oi : 0;
-    if (Number.isFinite(oi) && Number.isFinite(baseline)) values[side+"ChangeOI"] += oi - baseline;
+    if (Number.isFinite(oi) && Number.isFinite(baseline)) { values[side+"ChangeOI"] += oi - baseline; values[side+"OiBaselineCount"] += 1; }
     if (avgPrice && volume > 0) {
       values[side+"AvgPriceWeighted"] += avgPrice * volume;
       values[side+"AvgWeight"] += volume;
@@ -197,6 +238,7 @@ function subscribeIndexOptions(index, spot) {
   if (selected.length) {
     indexOptionsInitialized.add(index.name);
     sendSubscription(index.optionExchange, 3, selected.map((row) => String(row.token)));
+    queuePreviousCloseOi(selected);
     state.optionContracts = subscribed.size - INDEXES.length;
     console.log(index.name, "options subscribed:", selected.length, "expiry:", expiry, "ATM:", atm);
   }
