@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>RAJTrader — Market Pulse</title>
+  <style>
+    :root{color-scheme:dark;--bg:#08111f;--panel:#111d2e;--line:#26364d;--muted:#91a2b9;--text:#edf4ff;--blue:#4da3ff;--green:#27c58b;--red:#ff6b78}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% -10%,#17365a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+    main{max-width:900px;margin:auto;padding:22px 16px 44px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:24px;font-weight:800;letter-spacing:.4px}.brand span{color:var(--blue)}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--muted);font-size:12px}
+    h1{font-size:26px;margin:28px 0 6px}.sub{color:var(--muted);margin:0 0 20px}.notice{background:#17283d;border:1px solid #315174;border-radius:14px;padding:14px 15px;margin:18px 0}.notice strong{display:block;margin-bottom:5px}.notice p{color:#b6c7dc;margin:0;font-size:13px;line-height:1.5}
+    .section{display:flex;justify-content:space-between;align-items:center;margin:25px 0 12px}.section h2{font-size:17px;margin:0}.section small{color:var(--muted)}
+    .markets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.market{background:linear-gradient(145deg,#14243a,#101a2a);border:1px solid var(--line);border-radius:15px;padding:15px;min-height:125px}.market h3{margin:0 0 14px;font-size:15px}.status{font-size:12px;color:#ffc66d}.value{font-size:20px;font-weight:700;color:#9aabc1}.hint{font-size:11px;color:var(--muted);margin-top:7px}
+    .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.metric{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}.metric label{display:block;color:var(--muted);font-size:12px}.metric b{display:block;font-size:22px;margin-top:7px}.empty{color:#a6b6cb;font-size:13px}
+    footer{margin-top:26px;color:#73859d;font-size:12px;line-height:1.6;text-align:center}
+    @media(min-width:650px){.markets{grid-template-columns:repeat(3,minmax(0,1fr))}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="brand">RAJ<span>Trader</span></div><div class="pill" id="serverState">Checking server…</div></div>
+  <h1>Market Pulse</h1>
+  <p class="sub">Indian markets · Angel One connection</p>
+  <div class="notice">
+    <strong id="connectionTitle">Broker connection setup required</strong>
+    <p id="connectionText">This dashboard is online, but live market data is not connected yet. No sample values are shown as live data.</p>
+  </div>
+  <div class="section"><h2>Markets</h2><small>Live feed: not connected</small></div>
+  <div class="markets">
+    <article class="market"><h3>NIFTY 50</h3><div class="status">● Awaiting broker feed</div><div class="value">—</div><div class="hint">Index option chain</div></article>
+    <article class="market"><h3>BANKNIFTY</h3><div class="status">● Awaiting broker feed</div><div class="value">—</div><div class="hint">Index option chain</div></article>
+    <article class="market"><h3>SENSEX</h3><div class="status">● Awaiting broker feed</div><div class="value">—</div><div class="hint">Index option chain</div></article>
+    <article class="market"><h3>CRUDEOIL MINI</h3><div class="status">● Awaiting broker feed</div><div class="value">—</div><div class="hint">MCX contracts</div></article>
+    <article class="market"><h3>NATURALGAS MINI</h3><div class="status">● Awaiting broker feed</div><div class="value">—</div><div class="hint">MCX contracts</div></article>
+  </div>
+  <div class="section"><h2>Options analysis</h2><small>Awaiting live contracts</small></div>
+  <div class="metrics">
+    <div class="metric"><label>CE vs PE Volume</label><b>—</b><div class="empty">No live data</div></div>
+    <div class="metric"><label>Volume ratio</label><b>—</b><div class="empty">No live data</div></div>
+    <div class="metric"><label>Open Interest</label><b>—</b><div class="empty">No live data</div></div>
+    <div class="metric"><label>Change in OI</label><b>—</b><div class="empty">No live data</div></div>
+  </div>
+  <footer>RAJTrader · Data will appear only after authenticated Angel One feed integration. Market data may be delayed or unavailable during exchange hours or broker outages.</footer>
+</main>
+<script>
+fetch("/api/status").then(r=>r.json()).then(s=>{
+  document.getElementById("serverState").textContent = s.server === "online" ? "SERVER ONLINE" : "SERVER ISSUE";
+  if(s.connection === "credentials_configured_not_connected"){
+    document.getElementById("connectionTitle").textContent = "Angel One credentials detected";
+    document.getElementById("connectionText").textContent = s.message;
+  }
+}).catch(()=>{
+  document.getElementById("serverState").textContent = "STATUS UNAVAILABLE";
+});
+</script>
+</body>
+</html>
