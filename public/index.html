@@ -15,6 +15,30 @@
     .metrics{display:grid;grid-template-columns:1fr;gap:12px}.metric{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}.metric h3{margin:0 0 12px;font-size:16px}.metric label{display:block;color:var(--muted);font-size:12px;margin-top:11px}.metric b{display:block;font-size:19px;margin-top:4px;overflow-wrap:anywhere}.metric .ratio{font-size:14px;color:#78bdff;margin-top:3px}.empty{color:#a6b6cb;font-size:13px}
     footer{margin-top:26px;color:#73859d;font-size:12px;line-height:1.6;text-align:center}
     @media(min-width:650px){.markets{grid-template-columns:repeat(3,minmax(0,1fr))}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  
+    /* Colourful RAJTrader theme */
+    body{background:radial-gradient(ellipse at 10% 0%,#153e72 0,transparent 38%),radial-gradient(ellipse at 100% 35%,#3b185e 0,transparent 32%),linear-gradient(145deg,#071426,#10152d 58%,#091b2b)}
+    .brand span{background:linear-gradient(90deg,#38bdf8,#a78bfa,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .pill{border-color:#287b68;background:linear-gradient(90deg,#103c3b,#152d48);color:#70f0c0}
+    .notice{background:linear-gradient(120deg,#123d60,#26305b 65%,#35234e);border-color:#3979a7;box-shadow:0 8px 26px #0004}
+    .market{box-shadow:0 8px 20px #0003;transition:transform .2s ease}
+    .market:nth-child(1){background:linear-gradient(145deg,#123d68,#102844);border-color:#287fc0}
+    .market:nth-child(2){background:linear-gradient(145deg,#49306f,#211d48);border-color:#8061bd}
+    .market:nth-child(3){background:linear-gradient(145deg,#07564f,#12352f);border-color:#229b83}
+    .market:nth-child(4){background:linear-gradient(145deg,#70431d,#342719);border-color:#b87937}
+    .market:nth-child(5){background:linear-gradient(145deg,#6a2949,#351e39);border-color:#b65382}
+    .market h3{color:#f2f7ff}.market .value{color:#fff;font-size:22px}.market .status{color:#ffd27b}
+    .metric{box-shadow:0 8px 22px #0003}
+    .metric:nth-child(1){background:linear-gradient(145deg,#123e66,#12233c);border-color:#347fc0}
+    .metric:nth-child(2){background:linear-gradient(145deg,#492f70,#251d48);border-color:#8664c4}
+    .metric:nth-child(3){background:linear-gradient(145deg,#07594f,#12372f);border-color:#249b83}
+    .metric:nth-child(4){background:linear-gradient(145deg,#70431d,#362719);border-color:#b87937}
+    .metric:nth-child(5){background:linear-gradient(145deg,#682b4a,#351f3b);border-color:#b65382}
+    .metric h3{color:#fff;font-size:17px}.metric label{color:#c4d5ed}.metric b{color:#fff}.metric .ratio{color:#7de5c2}.empty{color:#d1d9e8}
+    .section h2{color:#f5f8ff}.section small{color:#a8c4e6}
+    footer{color:#9aabc4}
+    @media(hover:hover){.market:hover,.metric:hover{transform:translateY(-2px)}}
+
   </style>
 </head>
 <body>
