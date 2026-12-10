@@ -118,27 +118,27 @@
     <article class="market"><h3>NIFTY 50</h3><div class="status" id="niftyStatus">● Awaiting broker feed</div><div class="value" id="niftyValue">—</div><div class="hint">Index option chain</div><div class="card-analysis">
 <label>CE Volume / PE Volume</label><b id="niftyVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyVolRatio">Ratio: —</div>
 <label>CE OI / PE OI</label><b id="niftyOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiRatio">Ratio: —</div>
-<label>CE Change OI / PE Change OI</label><b id="niftyOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b>
+<label>CE Change OI / PE Change OI</label><b id="niftyOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiChangeRatio">Waiting for previous-session OI baseline</div>
 </div></article>
     <article class="market"><h3>BANKNIFTY</h3><div class="status" id="bankStatus">● Awaiting broker feed</div><div class="value" id="bankniftyValue">—</div><div class="hint">Index option chain</div><div class="card-analysis">
 <label>CE Volume / PE Volume</label><b id="bankVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankVolRatio">Ratio: —</div>
 <label>CE OI / PE OI</label><b id="bankOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiRatio">Ratio: —</div>
-<label>CE Change OI / PE Change OI</label><b id="bankOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b>
+<label>CE Change OI / PE Change OI</label><b id="bankOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiChangeRatio">Waiting for previous-session OI baseline</div>
 </div></article>
     <article class="market"><h3>SENSEX</h3><div class="status" id="sensexStatus">● Awaiting broker feed</div><div class="value" id="sensexValue">—</div><div class="hint">Index option chain</div><div class="card-analysis">
 <label>CE Volume / PE Volume</label><b id="sensexVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexVolRatio">Ratio: —</div>
 <label>CE OI / PE OI</label><b id="sensexOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiRatio">Ratio: —</div>
-<label>CE Change OI / PE Change OI</label><b id="sensexOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b>
+<label>CE Change OI / PE Change OI</label><b id="sensexOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiChangeRatio">Waiting for previous-session OI baseline</div>
 </div></article>
     <article class="market"><h3>CRUDEOIL MINI</h3><div class="status" id="crudeStatus">● MCX feed not connected</div><div class="value" id="crudeValue">—</div><div class="hint">MCX contracts</div><div class="card-analysis">
 <label>CE Volume / PE Volume</label><b id="crudeVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="crudeVolRatio">Ratio: —</div>
 <label>CE OI / PE OI</label><b id="crudeOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="crudeOiRatio">Ratio: —</div>
-<label>CE Change OI / PE Change OI</label><b id="crudeOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b>
+<label>CE Change OI / PE Change OI</label><b id="crudeOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="crudeOiChangeRatio">Waiting for previous-session OI baseline</div>
 </div></article>
     <article class="market"><h3>NATURALGAS MINI</h3><div class="status" id="gasStatus">● MCX feed not connected</div><div class="value" id="gasValue">—</div><div class="hint">MCX contracts</div><div class="card-analysis">
 <label>CE Volume / PE Volume</label><b id="gasVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="gasVolRatio">Ratio: —</div>
 <label>CE OI / PE OI</label><b id="gasOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="gasOiRatio">Ratio: —</div>
-<label>CE Change OI / PE Change OI</label><b id="gasOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b>
+<label>CE Change OI / PE Change OI</label><b id="gasOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="gasOiChangeRatio">Waiting for previous-session OI baseline</div>
 </div></article>
   </div>
   <footer>RAJTrader · CE/PE volume, OI and change in OI are shown inside each market card. Green marks the higher side and red the lower side. MCX values appear only after live MCX contracts are connected.</footer>
@@ -184,6 +184,15 @@ async function rajRefresh(){
    setText(prefix+"OiRatio",ratioText(o.ceOI,o.peOI));
    const ceReady=Number(o.ceOiBaselineCount||0), peReady=Number(o.peOiBaselineCount||0);
    setPair(prefix+"OiChange",ceReady?fmt(o.ceChangeOI):"—",peReady?fmt(o.peChangeOI):"—",o.ceChangeOI,o.peChangeOI,"sign");
+   let oiChangeRatioText="Waiting for previous-session OI baseline";
+   if(ceReady>0 && peReady>0){
+     const ceMagnitude=Math.abs(Number(o.ceChangeOI||0)), peMagnitude=Math.abs(Number(o.peChangeOI||0));
+     if(ceMagnitude>peMagnitude) oiChangeRatioText="CE higher · "+(peMagnitude?(ceMagnitude/peMagnitude).toFixed(2)+"×":"PE change is zero");
+     else if(peMagnitude>ceMagnitude) oiChangeRatioText="PE higher · "+(ceMagnitude?(peMagnitude/ceMagnitude).toFixed(2)+"×":"CE change is zero");
+     else oiChangeRatioText=ceMagnitude>0?"Equal · 1.00×":"No change yet";
+     if(ceReady<Math.ceil(live/2)||peReady<Math.ceil(live/2)) oiChangeRatioText+=" · partial baseline";
+   }
+   setText(prefix+"OiChangeRatio",oiChangeRatioText);
   }
  }catch(e){setText("serverState","STATUS UNAVAILABLE");}
 }
