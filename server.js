@@ -120,7 +120,7 @@ function sendSubscription(exchangeType, mode, tokens) {
   state.subscribedTokens = subscribed.size;
 }
 function subscribeIndexSpots() {
-  for (const index of INDEXES) sendSubscription(index.exchangeType, 1, [index.token]);
+  for (const index of INDEXES) sendSubscription(index.exchangeType, 2, [index.token]);
   state.feed = "index_spot_subscribed_waiting_for_ticks";
 }
 function handleTick(tick) {
