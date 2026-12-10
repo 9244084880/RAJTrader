@@ -22,6 +22,7 @@ const INDEXES = [
 const tickByToken = new Map();
 const previousCloseOiByToken = new Map();
 const oiBaselineQueue = [];
+const oiBaselineStats = { requested: 0, loaded: 0, failed: 0, lastError: null, lastLoadedAt: null };
 let oiBaselineWorkerRunning = false;
 const subscribed = new Set();
 const indexOptionsInitialized = new Set();
@@ -176,26 +177,48 @@ async function runOiBaselineQueue() {
   try {
     while (oiBaselineQueue.length) {
       const item = oiBaselineQueue.shift();
-      try {
-        const istNow = new Date(Date.now() + 330 * 60000);
-        const todayStart = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - 330 * 60000);
-        const from = new Date(todayStart.getTime() - 7 * 86400000);
-        const to = new Date(todayStart.getTime() - 60000);
-        const response = await smartApi.getOIData({
-          exchange: item.exchange, symboltoken: item.token, interval: "THREE_MINUTE",
-          fromdate: istDateTime(from), todate: istDateTime(to)
-        });
-        const rows = response && response.status === true && Array.isArray(response.data) ? response.data : [];
-        const previous = rows.filter(x => Number.isFinite(Number(x.oi))).sort((a,b) => new Date(b.time) - new Date(a.time))[0];
-        if (previous) {
-          previousCloseOiByToken.set(item.token, Number(previous.oi));
-          const latestTick = tickByToken.get(item.token);
-          if (latestTick) updateOptionMetrics(item.token, latestTick);
+      oiBaselineStats.requested++;
+      let loaded = false;
+      for (let attempt = 1; attempt <= 3 && !loaded; attempt++) {
+        try {
+          const istNow = new Date(Date.now() + 330 * 60000);
+          const todayStart = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - 330 * 60000);
+          const from = new Date(todayStart.getTime() - 10 * 86400000);
+          const to = new Date(todayStart.getTime() - 60000);
+          const response = await smartApi.getOIData({
+            exchange: item.exchange, symboltoken: item.token, interval: "THREE_MINUTE",
+            fromdate: istDateTime(from), todate: istDateTime(to)
+          });
+          const rows = response && response.status === true && Array.isArray(response.data) ? response.data : [];
+          const valid = rows.filter(x => x && x.oi !== undefined && x.oi !== null && Number.isFinite(Number(x.oi)));
+          valid.sort((a,b) => {
+            const ta = Date.parse(a.time || a.timestamp || "") || 0;
+            const tb = Date.parse(b.time || b.timestamp || "") || 0;
+            return tb - ta;
+          });
+          const previous = valid[0];
+          if (previous) {
+            previousCloseOiByToken.set(item.token, Number(previous.oi));
+            oiBaselineStats.loaded++;
+            oiBaselineStats.lastLoadedAt = new Date().toISOString();
+            oiBaselineStats.lastError = null;
+            const latestTick = tickByToken.get(item.token);
+            if (latestTick) updateOptionMetrics(item.token, latestTick);
+            loaded = true;
+          } else {
+            oiBaselineStats.lastError = "No historical OI rows for " + item.exchange + ":" + item.token;
+            if (attempt < 3) await sleep(5000 * attempt);
+          }
+        } catch (err) {
+          oiBaselineStats.lastError = safeError(err);
+          if (attempt < 3) await sleep(5000 * attempt);
         }
-      } catch (err) {
-        console.error("Previous-close OI baseline failed for", item.token, safeError(err));
       }
-      await sleep(400);
+      if (!loaded) {
+        oiBaselineStats.failed++;
+        console.error("Previous-close OI baseline unavailable for", item.exchange, item.token, oiBaselineStats.lastError);
+      }
+      await sleep(1000);
     }
   } finally {
     oiBaselineWorkerRunning = false;
@@ -324,7 +347,7 @@ function publicStatus() {
     profile: state.profile, lastError: state.lastError,
     instrumentMaster: state.instrumentMaster, subscribedTokens: state.subscribedTokens,
     optionContracts: state.optionContracts, markets: state.markets,
-    optionMetrics: state.optionMetrics, mcxSubscriptions: [...mcxFuturesByName.keys()]
+    optionMetrics: state.optionMetrics, oiBaseline: { ...oiBaselineStats, cached: previousCloseOiByToken.size, pending: oiBaselineQueue.length }, mcxSubscriptions: [...mcxFuturesByName.keys()]
   };
 }
 const server = http.createServer(async (req, res) => {
