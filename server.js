@@ -9,8 +9,18 @@ const PUBLIC_DIR = path.join(__dirname, "public");
 const state = {
   server: "online", broker: "Angel One", login: "not_started",
   websocket: "disconnected", feed: "not_subscribed", liveData: false,
-  lastTickAt: null, tickCount: 0, lastError: null, profile: null
+  lastTickAt: null, tickCount: 0, lastError: null, profile: null,
+  instrumentMaster: "not_loaded", subscribedTokens: 0, optionContracts: 0,
+  markets: { NIFTY: null, BANKNIFTY: null, SENSEX: null }
 };
+const INDEXES = [
+  { name: "NIFTY", exchangeType: 1, token: "99926000", optionExchange: 2, masterName: "NIFTY", step: 50 },
+  { name: "BANKNIFTY", exchangeType: 1, token: "99926009", optionExchange: 2, masterName: "BANKNIFTY", step: 100 },
+  { name: "SENSEX", exchangeType: 3, token: "99919000", optionExchange: 4, masterName: "SENSEX", step: 100 }
+];
+const tickByToken = new Map();
+const subscribed = new Set();
+let instrumentRows = [];
 let smartApi = null;
 let marketSocket = null;
 let loginPromise = null;
@@ -54,12 +64,7 @@ async function connectAngelOne() {
       clientcode: clientCode,
       feedtype: session.data.feedToken
     });
-    marketSocket.on("tick", () => {
-      state.tickCount += 1;
-      state.lastTickAt = new Date().toISOString();
-      state.liveData = true;
-      state.lastError = null;
-    });
+    marketSocket.on("tick", (tick) => handleTick(tick));
     marketSocket.customError();
     marketSocket.on("close", () => {
       state.websocket = "disconnected";
@@ -68,7 +73,9 @@ async function connectAngelOne() {
     });
     await marketSocket.connect();
     state.websocket = "connected";
-    state.feed = "connected_waiting_for_subscriptions";
+    state.feed = "connected_subscribing_indices";
+    await loadInstrumentMaster();
+    subscribeIndexSpots();
     return true;
   })().catch((err) => {
     state.login = "failed";
@@ -77,13 +84,84 @@ async function connectAngelOne() {
   }).finally(() => { loginPromise = null; });
   return loginPromise;
 }
+async function loadInstrumentMaster() {
+  try {
+    state.instrumentMaster = "loading";
+    const response = await fetch("https://margincalculator.angelone.in/OpenAPI_File/files/OpenAPIScripMaster.json");
+    if (!response.ok) throw new Error("Instrument master HTTP " + response.status);
+    instrumentRows = await response.json();
+    state.instrumentMaster = "loaded";
+    console.log("Instrument master loaded:", instrumentRows.length, "rows");
+  } catch (err) {
+    state.instrumentMaster = "failed";
+    state.lastError = "Instrument master: " + safeError(err);
+    console.error(state.lastError);
+  }
+}
+function sendSubscription(exchangeType, mode, tokens) {
+  const fresh = tokens.filter((token) => !subscribed.has(exchangeType + ":" + token));
+  if (!fresh.length) return;
+  for (let i = 0; i < fresh.length; i += 50) {
+    const batch = fresh.slice(i, i + 50);
+    marketSocket.fetchData({ correlationID: "RAJ" + Date.now(), action: 1, mode, exchangeType, tokens: batch });
+    batch.forEach((token) => subscribed.add(exchangeType + ":" + token));
+  }
+  state.subscribedTokens = subscribed.size;
+}
+function subscribeIndexSpots() {
+  for (const index of INDEXES) sendSubscription(index.exchangeType, 1, [index.token]);
+  state.feed = "index_spot_subscribed_waiting_for_ticks";
+}
+function handleTick(tick) {
+  state.tickCount += 1;
+  state.lastTickAt = new Date().toISOString();
+  state.liveData = true;
+  state.lastError = null;
+  const token = String(tick && tick.token || "").replace(/"/g, "");
+  if (token) tickByToken.set(token, tick);
+  for (const index of INDEXES) {
+    if (token !== index.token) continue;
+    const raw = Number(tick.last_traded_price || 0);
+    const ltp = raw / 100;
+    state.markets[index.name] = { ltp, exchangeTimestamp: tick.exchange_timestamp || null };
+    subscribeIndexOptions(index, ltp);
+  }
+  if (state.subscribedTokens > 0) state.feed = "market_ticks_receiving";
+}
+function subscribeIndexOptions(index, spot) {
+  if (!instrumentRows.length || !Number.isFinite(spot) || spot <= 0) return;
+  const expiryRows = instrumentRows.filter((row) =>
+    row.exch_seg === (index.optionExchange === 2 ? "NFO" : "BFO") &&
+    row.name === index.masterName &&
+    row.instrumenttype === "OPTIDX" &&
+    row.expiry && row.symbol && row.token && Number(row.strike) > 0
+  );
+  if (!expiryRows.length) return;
+  const expiries = [...new Set(expiryRows.map((row) => row.expiry))].sort((a,b) => {
+    const da = new Date(a), db = new Date(b);
+    return da - db;
+  });
+  const expiry = expiries.find((value) => new Date(value) >= new Date(new Date().toDateString())) || expiries[0];
+  const chain = expiryRows.filter((row) => row.expiry === expiry);
+  const strikes = [...new Set(chain.map((row) => Number(row.strike) / 100))].sort((a,b) => a-b);
+  const atm = strikes.reduce((best, strike) => Math.abs(strike-spot) < Math.abs(best-spot) ? strike : best, strikes[0]);
+  const chosen = strikes.slice(Math.max(0, strikes.indexOf(atm)-5), strikes.indexOf(atm)+6);
+  const selected = chain.filter((row) => chosen.includes(Number(row.strike)/100) && /CE$|PE$/.test(row.symbol));
+  if (selected.length) {
+    sendSubscription(index.optionExchange, 3, selected.map((row) => String(row.token)));
+    state.optionContracts = subscribed.size - INDEXES.length;
+    console.log(index.name, "options subscribed:", selected.length, "expiry:", expiry, "ATM:", atm);
+  }
+}
 function publicStatus() {
   return {
     app: "RAJTrader", server: state.server, broker: state.broker,
     credentialsConfigured: envReady(), login: state.login,
     websocket: state.websocket, feed: state.feed, liveData: state.liveData,
     tickCount: state.tickCount, lastTickAt: state.lastTickAt,
-    profile: state.profile, lastError: state.lastError
+    profile: state.profile, lastError: state.lastError,
+    instrumentMaster: state.instrumentMaster, subscribedTokens: state.subscribedTokens,
+    optionContracts: state.optionContracts, markets: state.markets
   };
 }
 const server = http.createServer(async (req, res) => {
