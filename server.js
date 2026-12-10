@@ -128,6 +128,12 @@ function handleTick(tick) {
   }
   if (state.subscribedTokens > 0) state.feed = "market_ticks_receiving";
 }
+function parseExpiry(value) {
+  const match = String(value || "").match(/^(\d{1,2})([A-Z]{3})(\d{4})$/i);
+  if (!match) return new Date("invalid");
+  const months = { JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11 };
+  return new Date(Number(match[3]), months[match[2].toUpperCase()], Number(match[1]));
+}
 function subscribeIndexOptions(index, spot) {
   if (!instrumentRows.length || !Number.isFinite(spot) || spot <= 0) return;
   const expiryRows = instrumentRows.filter((row) =>
@@ -138,10 +144,10 @@ function subscribeIndexOptions(index, spot) {
   );
   if (!expiryRows.length) return;
   const expiries = [...new Set(expiryRows.map((row) => row.expiry))].sort((a,b) => {
-    const da = new Date(a), db = new Date(b);
+    const da = parseExpiry(a), db = parseExpiry(b);
     return da - db;
   });
-  const expiry = expiries.find((value) => new Date(value) >= new Date(new Date().toDateString())) || expiries[0];
+  const expiry = expiries.find((value) => parseExpiry(value) >= new Date(new Date().toDateString())) || expiries[0];
   const chain = expiryRows.filter((row) => row.expiry === expiry);
   const strikes = [...new Set(chain.map((row) => Number(row.strike) / 100))].sort((a,b) => a-b);
   const atm = strikes.reduce((best, strike) => Math.abs(strike-spot) < Math.abs(best-spot) ? strike : best, strikes[0]);
