@@ -12,7 +12,7 @@ const state = {
   lastTickAt: null, tickCount: 0, lastError: null, profile: null,
   instrumentMaster: "not_loaded", subscribedTokens: 0, optionContracts: 0,
   markets: { NIFTY: null, BANKNIFTY: null, SENSEX: null },
-  optionMetrics: { ceVolume: 0, peVolume: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, liveContracts: 0 }
+  optionMetrics: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX"].map(name => [name, { ceVolume: 0, peVolume: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, liveContracts: 0 }]))
 };
 const INDEXES = [
   { name: "NIFTY", exchangeType: 1, token: "99926000", optionExchange: 2, masterName: "NIFTY", step: 50 },
@@ -138,17 +138,19 @@ function handleTick(tick) {
 function updateOptionMetrics(token, tick) {
   const row = instrumentByToken.get(token);
   if (!row || !/CE$|PE$/.test(row.symbol || "")) return;
+  const underlying = row.name;
+  if (!["NIFTY","BANKNIFTY","SENSEX"].includes(underlying)) return;
   const values = { ceVolume: 0, peVolume: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, liveContracts: 0 };
   for (const [key, quote] of tickByToken.entries()) {
     const instrument = instrumentByToken.get(key);
-    if (!instrument || !/CE$|PE$/.test(instrument.symbol || "")) continue;
+    if (!instrument || instrument.name !== underlying || !/CE$|PE$/.test(instrument.symbol || "")) continue;
     const side = instrument.symbol.endsWith("CE") ? "ce" : "pe";
     values[side + "Volume"] += Number(quote.vol_traded || 0);
     values[side + "OI"] += Number(quote.open_interest || 0);
     values[side + "ChangeOI"] += Number(quote.open_interest_change || 0);
     values.liveContracts += 1;
   }
-  state.optionMetrics = values;
+  state.optionMetrics[underlying] = values;
 }
 function parseExpiry(value) {
   const match = String(value || "").match(/^(\d{1,2})([A-Z]{3})(\d{4})$/i);
