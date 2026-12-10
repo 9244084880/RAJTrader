@@ -187,7 +187,11 @@ async function runOiBaselineQueue() {
         });
         const rows = response && response.status === true && Array.isArray(response.data) ? response.data : [];
         const previous = rows.filter(x => Number.isFinite(Number(x.oi))).sort((a,b) => new Date(b.time) - new Date(a.time))[0];
-        if (previous) previousCloseOiByToken.set(item.token, Number(previous.oi));
+        if (previous) {
+          previousCloseOiByToken.set(item.token, Number(previous.oi));
+          const latestTick = tickByToken.get(item.token);
+          if (latestTick) updateOptionMetrics(item.token, latestTick);
+        }
       } catch (err) {
         console.error("Previous-close OI baseline failed for", item.token, safeError(err));
       }
@@ -206,7 +210,11 @@ function updateOptionMetrics(token, tick) {
   const values = { ceVolume:0, peVolume:0, ceOI:0, peOI:0, ceChangeOI:0, peChangeOI:0, ceOiBaselineCount:0, peOiBaselineCount:0, ceAvgPrice:null, peAvgPrice:null, ceAvgPriceWeighted:0, peAvgPriceWeighted:0, ceAvgWeight:0, peAvgWeight:0, liveContracts:0 };
   for (const [key, quote] of tickByToken.entries()) {
     const instrument = instrumentByToken.get(key);
-    if (!instrument || instrument.name !== underlying || !/CE$|PE$/.test(instrument.symbol || "")) continue;
+    if (!instrument || !/CE$|PE$/.test(instrument.symbol || "")) continue;
+    const instrumentUnderlying = ["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)
+      ? instrument.name
+      : (instrument.exch_seg === "MCX" ? normalizeMcxName(instrument.name, instrument.symbol) : null);
+    if (instrumentUnderlying !== underlying) continue;
     const side = instrument.symbol.endsWith("CE") ? "ce" : "pe";
     const volume = Number(quote.volume_trade_for_the_day ?? quote.vol_traded ?? 0);
     const oi = Number(quote.open_interest ?? 0);
