@@ -12,7 +12,7 @@ const state = {
   lastTickAt: null, tickCount: 0, lastError: null, profile: null,
   instrumentMaster: "not_loaded", subscribedTokens: 0, optionContracts: 0,
   markets: { NIFTY: null, BANKNIFTY: null, SENSEX: null, CRUDEOILM: null, NATURALGASMINI: null },
-  optionMetrics: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].map(name => [name, { ceVolume: 0, peVolume: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, ceOiBaselineCount: 0, peOiBaselineCount: 0, ceAvgPrice: null, peAvgPrice: null, liveContracts: 0 }]))
+  optionMetrics: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].map(name => [name, { ceVolume: 0, peVolume: 0, cePreviousOI: 0, pePreviousOI: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, ceOiBaselineCount: 0, peOiBaselineCount: 0, ceAvgPrice: null, peAvgPrice: null, liveContracts: 0 }]))
 };
 const INDEXES = [
   { name: "NIFTY", exchangeType: 1, token: "99926000", optionExchange: 2, masterName: "NIFTY", step: 50 },
@@ -230,7 +230,7 @@ function updateOptionMetrics(token, tick) {
   if (!row || !/CE$|PE$/.test(row.symbol || "")) return;
   const underlying = ["NIFTY","BANKNIFTY","SENSEX"].includes(row.name) ? row.name : (row.exch_seg === "MCX" ? normalizeMcxName(row.name, row.symbol) : null);
   if (!underlying || !state.optionMetrics[underlying]) return;
-  const values = { ceVolume:0, peVolume:0, ceOI:0, peOI:0, ceChangeOI:0, peChangeOI:0, ceOiBaselineCount:0, peOiBaselineCount:0, ceAvgPrice:null, peAvgPrice:null, ceAvgPriceWeighted:0, peAvgPriceWeighted:0, ceAvgWeight:0, peAvgWeight:0, liveContracts:0 };
+  const values = { ceVolume:0, peVolume:0, cePreviousOI:0, pePreviousOI:0, ceOI:0, peOI:0, ceChangeOI:0, peChangeOI:0, ceOiBaselineCount:0, peOiBaselineCount:0, ceAvgPrice:null, peAvgPrice:null, ceAvgPriceWeighted:0, peAvgPriceWeighted:0, ceAvgWeight:0, peAvgWeight:0, liveContracts:0 };
   for (const [key, quote] of tickByToken.entries()) {
     const instrument = instrumentByToken.get(key);
     if (!instrument || !/CE$|PE$/.test(instrument.symbol || "")) continue;
@@ -242,6 +242,7 @@ function updateOptionMetrics(token, tick) {
     const volume = Number(quote.volume_trade_for_the_day ?? quote.vol_traded ?? 0);
     const oi = Number(quote.open_interest ?? 0);
     const baseline = previousCloseOiByToken.get(key);
+    if (Number.isFinite(baseline)) values[side+"PreviousOI"] += baseline;
     const avgRaw = Number(quote.average_traded_price ?? 0);
     const avgPrice = avgRaw > 0 ? avgRaw / 100 : null;
     values[side+"Volume"] += Number.isFinite(volume) ? volume : 0;
