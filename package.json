@@ -1,0 +1,13 @@
+{
+  "name": "rajtrader",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RAJTrader Angel One market dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
