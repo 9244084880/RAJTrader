@@ -15,6 +15,18 @@
     .metrics{display:grid;grid-template-columns:1fr;gap:12px}.metric{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}.metric h3{margin:0 0 12px;font-size:16px}.metric label{display:block;color:var(--muted);font-size:12px;margin-top:11px}.metric b{display:block;font-size:19px;margin-top:4px;overflow-wrap:anywhere}.metric .ratio{font-size:14px;color:#78bdff;margin-top:3px}.empty{color:#a6b6cb;font-size:13px}
     footer{margin-top:26px;color:#73859d;font-size:12px;line-height:1.6;text-align:center}
     @media(min-width:650px){.markets{grid-template-columns:repeat(3,minmax(0,1fr))}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.ticker-wrap{margin:18px -16px 20px;overflow-x:auto;scrollbar-width:none;border-top:1px solid #26364d;border-bottom:1px solid #26364d;background:#111827}
+.ticker-wrap::-webkit-scrollbar{display:none}.ticker{display:flex;min-width:max-content;align-items:stretch}
+.ticker-item{min-width:310px;padding:13px 18px;border-right:1px solid #30394a;display:grid;grid-template-columns:auto auto;gap:8px 14px;align-items:center}
+.ticker-head{display:flex;align-items:center;gap:9px}.ticker-name{font-size:20px;font-weight:750;letter-spacing:.2px}
+.expiry{font-size:12px;padding:5px 10px;border-radius:5px;background:#303c77;color:#dce5ff;font-weight:650}
+.ticker-item:nth-child(2) .expiry{background:#07584e;color:#b9ffeb}
+.ticker-price{font-size:24px;font-weight:750;white-space:nowrap}.ticker-change{font-size:17px;color:#aeb8c8;white-space:nowrap}
+.ticker-change .arrow{font-size:18px;margin-right:5px}.ticker-item.up .ticker-price,.ticker-item.up .ticker-change{color:#22d68a}
+.ticker-item.down .ticker-price,.ticker-item.down .ticker-change{color:#ff6577}.ticker-item.flat .ticker-price{color:#e7eef9}
+@media(max-width:420px){.ticker-item{min-width:290px}.ticker-price{font-size:22px}.ticker-change{font-size:15px}}
+
   
     /* Colourful RAJTrader theme */
     body{background:radial-gradient(ellipse at 10% 0%,#153e72 0,transparent 38%),radial-gradient(ellipse at 100% 35%,#3b185e 0,transparent 32%),linear-gradient(145deg,#071426,#10152d 58%,#091b2b)}
@@ -60,6 +72,12 @@
   <div class="top"><div class="brand">RAJ<span>Trader</span></div><div class="pill" id="serverState">Checking server…</div></div>
   <h1>Market Pulse</h1>
   <p class="sub">Indian markets · Angel One connection</p>
+
+  <div class="ticker-wrap" aria-label="Live index ticker"><div class="ticker">
+    <div class="ticker-item flat" id="tickerNIFTY"><div class="ticker-head"><span class="ticker-name">NIFTY</span><span class="expiry" id="niftyExpiry">Expiry —</span></div><div class="ticker-price" id="niftyTickerPrice">—</div><div class="ticker-change" id="niftyTickerChange">—</div></div>
+    <div class="ticker-item flat" id="tickerSENSEX"><div class="ticker-head"><span class="ticker-name">SENSEX</span><span class="expiry" id="sensexExpiry">Expiry —</span></div><div class="ticker-price" id="sensexTickerPrice">—</div><div class="ticker-change" id="sensexTickerChange">—</div></div>
+    <div class="ticker-item flat" id="tickerBANKNIFTY"><div class="ticker-head"><span class="ticker-name">BANKNIFTY</span><span class="expiry" id="bankniftyExpiry">Expiry —</span></div><div class="ticker-price" id="bankniftyTickerPrice">—</div><div class="ticker-change" id="bankniftyTickerChange">—</div></div>
+  </div></div>
   <div class="notice">
     <strong id="connectionTitle">Broker connection setup required</strong>
     <p id="connectionText">This dashboard is online, but live market data is not connected yet. No sample values are shown as live data.</p>
@@ -99,8 +117,16 @@ async function rajRefresh(){
   setText("feedState","Live feed: "+s.feed);
   for(const [name,ids] of Object.entries(marketIds)){
    const m=s.markets&&s.markets[name];
-   if(m&&Number.isFinite(m.ltp)){const el=document.getElementById(ids[0]);if(el){el.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});el.classList.toggle("up",previousLtp[name]!==undefined&&m.ltp>previousLtp[name]);el.classList.toggle("down",previousLtp[name]!==undefined&&m.ltp<previousLtp[name]);}setText(ids[1],"● Live spot tick");const st=document.getElementById(ids[1]);st?.classList.toggle("up",previousLtp[name]===undefined||m.ltp>=previousLtp[name]);st?.classList.toggle("down",previousLtp[name]!==undefined&&m.ltp<previousLtp[name]);previousLtp[name]=m.ltp;}
-   else{setText(ids[0],"—");setText(ids[1],"● Awaiting broker feed");}
+   if(m&&Number.isFinite(m.ltp)){const el=document.getElementById(ids[0]);if(el)el.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});setText(ids[1],"● Live spot tick");previousLtp[name]=m.ltp;
+    const key=name.toLowerCase(),ticker=document.getElementById("ticker"+name);
+    if(ticker){const price=document.getElementById(key+"TickerPrice"),change=document.getElementById(key+"TickerChange"),expiry=document.getElementById(key+"Expiry");
+     if(price)price.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+     if(expiry&&m.expiry)expiry.textContent=m.expiry;
+     ticker.classList.remove("up","down","flat");
+     if(m.change!==null&&m.change!==undefined&&Number.isFinite(Number(m.change))){const ch=Number(m.change),pct=Number(m.changePercent||0),up=ch>=0;ticker.classList.add(up?"up":"down");if(change)change.innerHTML='<span class="arrow">'+(up?"▲":"▼")+'</span> '+(up?"+":"")+ch.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})+" ("+(up?"+":"")+pct.toFixed(2)+"%)";}
+     else{ticker.classList.add("flat");if(change)change.textContent="Change unavailable";}
+    }
+   } else{setText(ids[0],"—");setText(ids[1],"● Awaiting broker feed");}
   }
   const all=s.optionMetrics||{};
   let totalLive=0;
