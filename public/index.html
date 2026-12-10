@@ -36,11 +36,11 @@
   </div>
   <div class="section"><h2>Options analysis</h2><small id="optionsState">Waiting for option ticks</small></div>
   <div class="metrics" style="grid-template-columns:1fr">
-    <div class="metric"><label>NIFTY · CE / PE Volume</label><b id="niftyVol">—</b><div class="empty" id="niftyVolHint">No option ticks yet</div><label>Volume ratio</label><b id="niftyVolRatio">—</b><label>CE / PE Open Interest</label><b id="niftyOi">—</b><label>CE / PE Change in OI</label><b id="niftyOiChange">—</b></div>
-    <div class="metric"><label>BANKNIFTY · CE / PE Volume</label><b id="bankVol">—</b><div class="empty" id="bankVolHint">No option ticks yet</div><label>Volume ratio</label><b id="bankVolRatio">—</b><label>CE / PE Open Interest</label><b id="bankOi">—</b><label>CE / PE Change in OI</label><b id="bankOiChange">—</b></div>
-    <div class="metric"><label>SENSEX · CE / PE Volume</label><b id="sensexVol">—</b><div class="empty" id="sensexVolHint">No option ticks yet</div><label>Volume ratio</label><b id="sensexVolRatio">—</b><label>CE / PE Open Interest</label><b id="sensexOi">—</b><label>CE / PE Change in OI</label><b id="sensexOiChange">—</b></div>
+    <div class="metric"><label>NIFTY · CE / PE Volume</label><b id="niftyVol">—</b><div class="empty" id="niftyVolHint">No option ticks yet</div><label>Volume ratio</label><b id="niftyVolRatio">—</b><label>CE / PE Open Interest</label><b id="niftyOi">—</b><label>CE / PE Change in OI (since first tick)</label><b id="niftyOiChange">—</b><label>CE / PE Day AVG Premium</label><b id="niftyAvgPrice">—</b><label>CE / PE Volume Share</label><b id="niftyVolShare">—</b></div>
+    <div class="metric"><label>BANKNIFTY · CE / PE Volume</label><b id="bankVol">—</b><div class="empty" id="bankVolHint">No option ticks yet</div><label>Volume ratio</label><b id="bankVolRatio">—</b><label>CE / PE Open Interest</label><b id="bankOi">—</b><label>CE / PE Change in OI (since first tick)</label><b id="bankOiChange">—</b><label>CE / PE Day AVG Premium</label><b id="bankAvgPrice">—</b><label>CE / PE Volume Share</label><b id="bankVolShare">—</b></div>
+    <div class="metric"><label>SENSEX · CE / PE Volume</label><b id="sensexVol">—</b><div class="empty" id="sensexVolHint">No option ticks yet</div><label>Volume ratio</label><b id="sensexVolRatio">—</b><label>CE / PE Open Interest</label><b id="sensexOi">—</b><label>CE / PE Change in OI (since first tick)</label><b id="sensexOiChange">—</b><label>CE / PE Day AVG Premium</label><b id="sensexAvgPrice">—</b><label>CE / PE Volume Share</label><b id="sensexVolShare">—</b></div>
   </div>
-  <footer>RAJTrader · Data will appear only after authenticated Angel One feed integration. Market data may be delayed or unavailable during exchange hours or broker outages.</footer>
+  <footer>RAJTrader · Index options data from Angel One. Day AVG premium is volume-weighted across subscribed strikes. OI change is measured from the first received tick after subscription, not from market open. MCX option/futures feeds are not yet connected.</footer>
 </main>
 <script>
 const marketIds={NIFTY:["niftyValue","niftyStatus"],BANKNIFTY:["bankniftyValue","bankniftyStatus"],SENSEX:["sensexValue","sensexStatus"]};
@@ -71,6 +71,12 @@ async function rajRefresh(){
    setText(prefix+"VolRatio",ratio?ratio.toFixed(2)+"×":"—");
    setText(prefix+"Oi",fmt(o.ceOI)+" / "+fmt(o.peOI));
    setText(prefix+"OiChange",fmt(o.ceChangeOI)+" / "+fmt(o.peChangeOI));
+   const totalVol=Number(o.ceVolume||0)+Number(o.peVolume||0);
+   const ceShare=totalVol?Number(o.ceVolume||0)/totalVol*100:null;
+   const peShare=totalVol?Number(o.peVolume||0)/totalVol*100:null;
+   setText(prefix+"VolShare",ceShare===null?"—":ceShare.toFixed(1)+"% / "+peShare.toFixed(1)+"%");
+   const priceFmt=v=>v==null||!Number.isFinite(Number(v))?"—":"₹"+Number(v).toFixed(2);
+   setText(prefix+"AvgPrice",priceFmt(o.ceAvgPrice)+" / "+priceFmt(o.peAvgPrice));
   }
   setText("optionsState",totalLive+" option contracts with received ticks");
  }catch(e){setText("serverState","STATUS UNAVAILABLE");}
