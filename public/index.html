@@ -40,7 +40,7 @@
     @media(hover:hover){.market:hover,.metric:hover{transform:translateY(-2px)}}
 
   
-.avg-higher{color:#22d68a!important}.avg-lower{color:#ff6577!important}
+.avg-higher{color:#22d68a!important}.avg-lower{color:#ff6577!important}\n.pair .ce.is-higher,.pair .pe.is-higher{color:#22d68a!important}.pair .ce.is-lower,.pair .pe.is-lower{color:#ff6577!important}.pair .ce.is-positive,.pair .pe.is-positive{color:#22d68a!important}.pair .ce.is-negative,.pair .pe.is-negative{color:#ff6577!important}
 /* Classic trading-terminal green/red */
 .market{background:linear-gradient(145deg,#102b2b,#101d2a)!important;border:1px solid #245b4a!important}
 .market:nth-child(even){background:linear-gradient(145deg,#30202a,#171d2b)!important;border-color:#633847!important}
@@ -86,7 +86,7 @@
 const marketIds={NIFTY:["niftyValue","niftyStatus"],BANKNIFTY:["bankniftyValue","bankniftyStatus"],SENSEX:["sensexValue","sensexStatus"]};
 const fmt=n=>Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
 function setText(id,value){const el=document.getElementById(id);if(el)el.textContent=value;}
-function setPair(id,a,b){const el=document.getElementById(id);if(!el)return;const ce=el.querySelector(".ce"),pe=el.querySelector(".pe");if(ce)ce.textContent=a;if(pe)pe.textContent=b;}
+function setPair(id,a,b,rawA,rawB,mode="higher"){const el=document.getElementById(id);if(!el)return;const ce=el.querySelector(".ce"),pe=el.querySelector(".pe");if(ce)ce.textContent=a;if(pe)pe.textContent=b;if(!ce||!pe)return;ce.classList.remove("is-higher","is-lower","is-positive","is-negative");pe.classList.remove("is-higher","is-lower","is-positive","is-negative");const x=Number(rawA),y=Number(rawB);if(!Number.isFinite(x)||!Number.isFinite(y))return;if(mode==="sign"){ce.classList.add(x>0?"is-positive":x<0?"is-negative":"");pe.classList.add(y>0?"is-positive":y<0?"is-negative":"");}else{const ax=mode==="magnitude"?Math.abs(x):x,ay=mode==="magnitude"?Math.abs(y):y;if(ax>ay){ce.classList.add("is-higher");pe.classList.add("is-lower");}else if(ay>ax){pe.classList.add("is-higher");ce.classList.add("is-lower");}}}
 const previousLtp={};
 async function rajRefresh(){
  try{
@@ -107,21 +107,21 @@ async function rajRefresh(){
   for(const [name,prefix] of [["NIFTY","nifty"],["BANKNIFTY","bank"],["SENSEX","sensex"]]){
    const o=all[name]||{}, live=Number(o.liveContracts||0); totalLive+=live;
    if(!live) continue;
-   setPair(prefix+"Vol",fmt(o.ceVolume),fmt(o.peVolume));
+   setPair(prefix+"Vol",fmt(o.ceVolume),fmt(o.peVolume),o.ceVolume,o.peVolume);
    setText(prefix+"VolHint","CE volume / PE volume · "+live+" contracts with ticks");
    const ratio=o.ceVolume&&o.peVolume?Math.max(o.ceVolume,o.peVolume)/Math.min(o.ceVolume,o.peVolume):null;
-   const ratioText=(a,b)=>{a=Number(a||0);b=Number(b||0);if(!a&&!b)return "Ratio: —";if(a===b)return "Equal · 1.00×";const high=Math.max(Math.abs(a),Math.abs(b)),low=Math.min(Math.abs(a),Math.abs(b));return (a>b?"CE":"PE")+" higher · "+(low? (high/low).toFixed(2)+"×":"No opposite-side value");};
+   const ratioText=(a,b,mode="higher")=>{a=Number(a||0);b=Number(b||0);const x=mode==="magnitude"?Math.abs(a):a,y=mode==="magnitude"?Math.abs(b):b;if(!x&&!y)return "Ratio: —";if(x===y)return "Equal · 1.00×";const high=Math.max(x,y),low=Math.min(x,y);return (x>y?"CE":"PE")+" "+(mode==="magnitude"?"change magnitude ":"")+"higher · "+(low?(high/low).toFixed(2)+"×":"No opposite-side value");};
    setText(prefix+"VolRatio",ratioText(o.ceVolume,o.peVolume));
-   setPair(prefix+"Oi",fmt(o.ceOI),fmt(o.peOI));
+   setPair(prefix+"Oi",fmt(o.ceOI),fmt(o.peOI),o.ceOI,o.peOI);
    setText(prefix+"OiRatio",ratioText(o.ceOI,o.peOI));
-   setPair(prefix+"OiChange",fmt(o.ceChangeOI),fmt(o.peChangeOI));
-   setText(prefix+"OiChangeRatio",ratioText(o.ceChangeOI,o.peChangeOI));
+   setPair(prefix+"OiChange",fmt(o.ceChangeOI),fmt(o.peChangeOI),o.ceChangeOI,o.peChangeOI,"sign");
+   setText(prefix+"OiChangeRatio",ratioText(o.ceChangeOI,o.peChangeOI,"magnitude"));
    const totalVol=Number(o.ceVolume||0)+Number(o.peVolume||0);
    const ceShare=totalVol?Number(o.ceVolume||0)/totalVol*100:null;
    const peShare=totalVol?Number(o.peVolume||0)/totalVol*100:null;
    setText(prefix+"VolShare",ceShare===null?"—":ceShare.toFixed(1)+"% / "+peShare.toFixed(1)+"%");
    const priceFmt=v=>v==null||!Number.isFinite(Number(v))?"—":"₹"+Number(v).toFixed(2);
-   setPair(prefix+"AvgPrice",priceFmt(o.ceAvgPrice),priceFmt(o.peAvgPrice));
+   setPair(prefix+"AvgPrice",priceFmt(o.ceAvgPrice),priceFmt(o.peAvgPrice),o.ceAvgPrice,o.peAvgPrice);
    const ceAvg=Number(o.ceAvgPrice), peAvg=Number(o.peAvgPrice);
    const avgHint=document.getElementById(prefix+"AvgPriceHint");
    if(avgHint){
