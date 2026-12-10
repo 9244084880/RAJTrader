@@ -74,13 +74,13 @@
   </div>
   <div class="section"><h2>Options Day Analysis</h2><small id="optionsState">Waiting for option ticks</small></div>
   <div class="metrics">
-    <div class="metric"><h3>NIFTY</h3><label>CE Volume / PE Volume</label><b id="niftyVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="niftyOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="niftyOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiChangeRatio">Ratio: —</div></div>
-    <div class="metric"><h3>BANKNIFTY</h3><label>CE Volume / PE Volume</label><b id="bankVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="bankOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="bankOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiChangeRatio">Ratio: —</div></div>
-    <div class="metric"><h3>SENSEX</h3><label>CE Volume / PE Volume</label><b id="sensexVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="sensexOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="sensexOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiChangeRatio">Ratio: —</div></div>
+    <div class="metric"><h3>NIFTY</h3><label>CE Volume / PE Volume</label><b id="niftyVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="niftyOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI (vs prev close)</label><b id="niftyOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiChangeRatio">Ratio: —</div></div>
+    <div class="metric"><h3>BANKNIFTY</h3><label>CE Volume / PE Volume</label><b id="bankVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="bankOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI (vs prev close)</label><b id="bankOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiChangeRatio">Ratio: —</div></div>
+    <div class="metric"><h3>SENSEX</h3><label>CE Volume / PE Volume</label><b id="sensexVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="sensexOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI (vs prev close)</label><b id="sensexOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiChangeRatio">Ratio: —</div></div>
     <div class="metric"><h3>CRUDEOIL MINI</h3><div class="empty">MCX feed not connected yet. Live CE/PE metrics will appear here after contract subscription.</div></div>
     <div class="metric"><h3>NATURALGAS MINI</h3><div class="empty">MCX feed not connected yet. Live CE/PE metrics will appear here after contract subscription.</div></div>
   </div>
-  <footer>RAJTrader · CE and PE values are shown separately. Ratios compare the larger side with the smaller side. OI change is measured from the first received tick after subscription, not from market open. MCX cards remain blank until their live contracts are connected.</footer>
+  <footer>RAJTrader · CE and PE values are shown separately. Ratios compare the larger side with the smaller side. Change OI is measured against the previous trading session closing OI using Angel One historical OI data. A baseline may take time to load. MCX cards remain blank until their live contracts are connected.</footer>
 </main>
 <script>
 const marketIds={NIFTY:["niftyValue","niftyStatus"],BANKNIFTY:["bankniftyValue","bankniftyStatus"],SENSEX:["sensexValue","sensexStatus"]};
@@ -114,12 +114,17 @@ async function rajRefresh(){
    setText(prefix+"VolRatio",ratioText(o.ceVolume,o.peVolume));
    setPair(prefix+"Oi",fmt(o.ceOI),fmt(o.peOI),o.ceOI,o.peOI);
    setText(prefix+"OiRatio",ratioText(o.ceOI,o.peOI));
-   setPair(prefix+"OiChange",fmt(o.ceChangeOI),fmt(o.peChangeOI),o.ceChangeOI,o.peChangeOI,"sign");
+   const ceReady=Number(o.ceOiBaselineCount||0), peReady=Number(o.peOiBaselineCount||0);
+   setPair(prefix+"OiChange",ceReady?fmt(o.ceChangeOI):"—",peReady?fmt(o.peChangeOI):"—",o.ceChangeOI,o.peChangeOI,"sign");
    const ceCh=Math.abs(Number(o.ceChangeOI||0)), peCh=Math.abs(Number(o.peChangeOI||0));
-   let changeCompare="No change on either side";
-   if(ceCh>peCh) changeCompare="CE change magnitude higher · "+(peCh? (ceCh/peCh).toFixed(2)+"×":"PE change is zero");
-   else if(peCh>ceCh) changeCompare="PE change magnitude higher · "+(ceCh? (peCh/ceCh).toFixed(2)+"×":"CE change is zero");
-   else if(ceCh===peCh && ceCh>0) changeCompare="Equal change magnitude · 1.00×";
+   let changeCompare="Loading previous-session closing OI baseline…";
+   if(ceReady>0 && peReady>0){
+    if(ceCh>peCh) changeCompare="CE change magnitude higher · "+(peCh? (ceCh/peCh).toFixed(2)+"×":"PE change is zero");
+    else if(peCh>ceCh) changeCompare="PE change magnitude higher · "+(ceCh? (peCh/ceCh).toFixed(2)+"×":"CE change is zero");
+    else if(ceCh===peCh && ceCh>0) changeCompare="Equal change magnitude · 1.00×";
+    else changeCompare="No change on either side";
+    if(ceReady<Math.ceil(live/2) || peReady<Math.ceil(live/2)) changeCompare+=" · baselines "+ceReady+" CE / "+peReady+" PE";
+   }
    setText(prefix+"OiChangeRatio",changeCompare);
 
   }
