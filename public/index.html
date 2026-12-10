@@ -87,6 +87,26 @@
 .ticker-item.flat .ticker-price{color:#edf4ff}
 .ticker-change .arrow{font-size:12px}
 @media(max-width:480px){.ticker-item{width:225px;padding:11px 14px}.ticker-price{font-size:21px}}
+
+/* User-approved two-column CE/PE trading-card layout */
+.market{padding:17px!important;min-height:0!important}
+.market-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.market-head h3{margin:0 0 5px!important}
+.expiry-tag{font-size:11px;padding:5px 8px;border-radius:7px;background:#293c78;border:1px solid #5067a5;color:#e3ecff;white-space:nowrap}
+.market-price{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:8px 0 14px;flex-wrap:wrap}
+.market-price>b{font-size:26px;color:#fff}
+.market-price>span{font-size:12px;color:#b8c5d6}
+.market-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.data-row{grid-column:1/-1;border-top:1px solid #ffffff25;padding-top:11px}
+.data-row h4{margin:0 0 8px;font-size:13px;color:#c4d5ed;font-weight:600}
+.pair-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ce-box,.pe-box{min-width:0;border-radius:11px;padding:10px 8px;display:flex;flex-direction:column;gap:7px}
+.ce-box{background:#003d2c;border:1px solid #12b981;color:#20d99a}
+.pe-box{background:#451d2b;border:1px solid #e45a78;color:#ff7187}
+.ce-box span,.pe-box span{font-size:11px;font-weight:800;letter-spacing:.4px}
+.ce-box b,.pe-box b{font-size:clamp(14px,3.7vw,19px);overflow-wrap:anywhere;line-height:1.25}
+.data-row .ratio{font-size:12px;color:#ffd166;margin-top:7px}
+@media(min-width:650px){.markets{grid-template-columns:repeat(2,minmax(0,1fr))}.market-grid{gap:12px}}
 </style>
 </head>
 <body>
@@ -129,36 +149,36 @@
   </div>
   <div class="section"><h2>Markets</h2><small id="feedState">Checking broker feed…</small></div>
   <div class="markets">
-    <article class="market"><h3>NIFTY 50</h3><div class="status" id="niftyStatus">● Awaiting broker feed</div><div class="value" id="niftyValue">—</div><div class="hint">Index option chain</div><div class="card-analysis">
-<label>CE Volume / PE Volume</label><b id="niftyVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyVolRatio">Ratio: —</div>
-<label>CE Previous OI / PE Previous OI</label><b id="niftyPrevOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyPrevOiRatio">Previous-session baseline loading</div>
-<label>CE Current OI / PE Current OI</label><b id="niftyOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiRatio">Ratio: —</div>
-<label>CE Change OI / PE Change OI</label><b id="niftyOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiChangeRatio">Waiting for previous-session OI baseline</div>
-</div><section class="strike-avg" id="niftyStrikeAvg"><div class="strike-head"><strong>ATM Strike</strong><b id="niftyStrike">—</b></div><div class="strike-grid"><div class="strike-ce"><h4>CE CALL</h4><small>LTP</small><b id="niftyCeLtp">—</b><small>Day AVG</small><b id="niftyCeAvg">—</b><div class="avg-signal" id="niftyCeAvgSignal">—</div></div><div class="strike-pe"><h4>PE PUT</h4><small>LTP</small><b id="niftyPeLtp">—</b><small>Day AVG</small><b id="niftyPeAvg">—</b><div class="avg-signal" id="niftyPeAvgSignal">—</div></div></div></section></article>
-    <article class="market"><h3>BANKNIFTY</h3><div class="status" id="bankStatus">● Awaiting broker feed</div><div class="value" id="bankniftyValue">—</div><div class="hint">Index option chain</div><div class="card-analysis">
-<label>CE Volume / PE Volume</label><b id="bankVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankVolRatio">Ratio: —</div>
-<label>CE Previous OI / PE Previous OI</label><b id="bankPrevOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankPrevOiRatio">Previous-session baseline loading</div>
-<label>CE Current OI / PE Current OI</label><b id="bankOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiRatio">Ratio: —</div>
-<label>CE Change OI / PE Change OI</label><b id="bankOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiChangeRatio">Waiting for previous-session OI baseline</div>
-</div><section class="strike-avg" id="bankStrikeAvg"><div class="strike-head"><strong>ATM Strike</strong><b id="bankStrike">—</b></div><div class="strike-grid"><div class="strike-ce"><h4>CE CALL</h4><small>LTP</small><b id="bankCeLtp">—</b><small>Day AVG</small><b id="bankCeAvg">—</b><div class="avg-signal" id="bankCeAvgSignal">—</div></div><div class="strike-pe"><h4>PE PUT</h4><small>LTP</small><b id="bankPeLtp">—</b><small>Day AVG</small><b id="bankPeAvg">—</b><div class="avg-signal" id="bankPeAvgSignal">—</div></div></div></section></article>
-    <article class="market"><h3>SENSEX</h3><div class="status" id="sensexStatus">● Awaiting broker feed</div><div class="value" id="sensexValue">—</div><div class="hint">Index option chain</div><div class="card-analysis">
-<label>CE Volume / PE Volume</label><b id="sensexVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexVolRatio">Ratio: —</div>
-<label>CE Previous OI / PE Previous OI</label><b id="sensexPrevOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexPrevOiRatio">Previous-session baseline loading</div>
-<label>CE Current OI / PE Current OI</label><b id="sensexOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiRatio">Ratio: —</div>
-<label>CE Change OI / PE Change OI</label><b id="sensexOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiChangeRatio">Waiting for previous-session OI baseline</div>
-</div><section class="strike-avg" id="sensexStrikeAvg"><div class="strike-head"><strong>ATM Strike</strong><b id="sensexStrike">—</b></div><div class="strike-grid"><div class="strike-ce"><h4>CE CALL</h4><small>LTP</small><b id="sensexCeLtp">—</b><small>Day AVG</small><b id="sensexCeAvg">—</b><div class="avg-signal" id="sensexCeAvgSignal">—</div></div><div class="strike-pe"><h4>PE PUT</h4><small>LTP</small><b id="sensexPeLtp">—</b><small>Day AVG</small><b id="sensexPeAvg">—</b><div class="avg-signal" id="sensexPeAvgSignal">—</div></div></div></section></article>
-    <article class="market"><h3>CRUDEOIL MINI</h3><div class="status" id="crudeStatus">● MCX feed not connected</div><div class="value" id="crudeValue">—</div><div class="hint">MCX contracts</div><div class="card-analysis">
-<label>CE Volume / PE Volume</label><b id="crudeVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="crudeVolRatio">Ratio: —</div>
-<label>CE Previous OI / PE Previous OI</label><b id="crudePrevOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="crudePrevOiRatio">Previous-session baseline loading</div>
-<label>CE Current OI / PE Current OI</label><b id="crudeOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="crudeOiRatio">Ratio: —</div>
-<label>CE Change OI / PE Change OI</label><b id="crudeOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="crudeOiChangeRatio">Waiting for previous-session OI baseline</div>
-</div><section class="strike-avg" id="crudeStrikeAvg"><div class="strike-head"><strong>ATM Strike</strong><b id="crudeStrike">—</b></div><div class="strike-grid"><div class="strike-ce"><h4>CE CALL</h4><small>LTP</small><b id="crudeCeLtp">—</b><small>Day AVG</small><b id="crudeCeAvg">—</b><div class="avg-signal" id="crudeCeAvgSignal">—</div></div><div class="strike-pe"><h4>PE PUT</h4><small>LTP</small><b id="crudePeLtp">—</b><small>Day AVG</small><b id="crudePeAvg">—</b><div class="avg-signal" id="crudePeAvgSignal">—</div></div></div></section></article>
-    <article class="market"><h3>NATURALGAS MINI</h3><div class="status" id="gasStatus">● MCX feed not connected</div><div class="value" id="gasValue">—</div><div class="hint">MCX contracts</div><div class="card-analysis">
-<label>CE Volume / PE Volume</label><b id="gasVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="gasVolRatio">Ratio: —</div>
-<label>CE Previous OI / PE Previous OI</label><b id="gasPrevOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="gasPrevOiRatio">Previous-session baseline loading</div>
-<label>CE Current OI / PE Current OI</label><b id="gasOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="gasOiRatio">Ratio: —</div>
-<label>CE Change OI / PE Change OI</label><b id="gasOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="gasOiChangeRatio">Waiting for previous-session OI baseline</div>
-</div><section class="strike-avg" id="gasStrikeAvg"><div class="strike-head"><strong>ATM Strike</strong><b id="gasStrike">—</b></div><div class="strike-grid"><div class="strike-ce"><h4>CE CALL</h4><small>LTP</small><b id="gasCeLtp">—</b><small>Day AVG</small><b id="gasCeAvg">—</b><div class="avg-signal" id="gasCeAvgSignal">—</div></div><div class="strike-pe"><h4>PE PUT</h4><small>LTP</small><b id="gasPeLtp">—</b><small>Day AVG</small><b id="gasPeAvg">—</b><div class="avg-signal" id="gasPeAvgSignal">—</div></div></div></section></article>
+    <article class="market"><div class="market-head"><div><h3>NIFTY 50</h3><div class="status" id="niftyStatus">● Awaiting broker feed</div></div><div class="expiry-tag" id="niftyCardExpiry">Expiry —</div></div><div class="market-price"><b id="niftyValue">—</b><span id="niftyCardChange">Day change unavailable</span></div><div class="market-grid">
+<section class="data-row"><h4>Volume</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="niftyVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="niftyVolPe">—</b></div></div><div class="ratio" id="niftyVolRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Previous OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="niftyPrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="niftyPrevOiPe">—</b></div></div><div class="ratio" id="niftyPrevOiRatio">Previous-session baseline loading</div></section>
+<section class="data-row"><h4>Current OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="niftyOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="niftyOiPe">—</b></div></div><div class="ratio" id="niftyOiRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Change OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="niftyOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="niftyOiChangePe">—</b></div></div><div class="ratio" id="niftyOiChangeRatio">Waiting for previous-session OI baseline</div></section>
+</div></article>
+    <article class="market"><div class="market-head"><div><h3>BANKNIFTY</h3><div class="status" id="bankStatus">● Awaiting broker feed</div></div><div class="expiry-tag" id="bankCardExpiry">Expiry —</div></div><div class="market-price"><b id="bankniftyValue">—</b><span id="bankCardChange">Day change unavailable</span></div><div class="market-grid">
+<section class="data-row"><h4>Volume</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="bankVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="bankVolPe">—</b></div></div><div class="ratio" id="bankVolRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Previous OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="bankPrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="bankPrevOiPe">—</b></div></div><div class="ratio" id="bankPrevOiRatio">Previous-session baseline loading</div></section>
+<section class="data-row"><h4>Current OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="bankOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="bankOiPe">—</b></div></div><div class="ratio" id="bankOiRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Change OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="bankOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="bankOiChangePe">—</b></div></div><div class="ratio" id="bankOiChangeRatio">Waiting for previous-session OI baseline</div></section>
+</div></article>
+    <article class="market"><div class="market-head"><div><h3>SENSEX</h3><div class="status" id="sensexStatus">● Awaiting broker feed</div></div><div class="expiry-tag" id="sensexCardExpiry">Expiry —</div></div><div class="market-price"><b id="sensexValue">—</b><span id="sensexCardChange">Day change unavailable</span></div><div class="market-grid">
+<section class="data-row"><h4>Volume</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="sensexVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="sensexVolPe">—</b></div></div><div class="ratio" id="sensexVolRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Previous OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="sensexPrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="sensexPrevOiPe">—</b></div></div><div class="ratio" id="sensexPrevOiRatio">Previous-session baseline loading</div></section>
+<section class="data-row"><h4>Current OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="sensexOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="sensexOiPe">—</b></div></div><div class="ratio" id="sensexOiRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Change OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="sensexOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="sensexOiChangePe">—</b></div></div><div class="ratio" id="sensexOiChangeRatio">Waiting for previous-session OI baseline</div></section>
+</div></article>
+    <article class="market"><div class="market-head"><div><h3>CRUDEOIL MINI</h3><div class="status" id="crudeStatus">● Awaiting broker feed</div></div><div class="expiry-tag" id="crudeCardExpiry">Expiry —</div></div><div class="market-price"><b id="crudeValue">—</b><span id="crudeCardChange">Day change unavailable</span></div><div class="market-grid">
+<section class="data-row"><h4>Volume</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="crudeVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="crudeVolPe">—</b></div></div><div class="ratio" id="crudeVolRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Previous OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="crudePrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="crudePrevOiPe">—</b></div></div><div class="ratio" id="crudePrevOiRatio">Previous-session baseline loading</div></section>
+<section class="data-row"><h4>Current OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="crudeOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="crudeOiPe">—</b></div></div><div class="ratio" id="crudeOiRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Change OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="crudeOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="crudeOiChangePe">—</b></div></div><div class="ratio" id="crudeOiChangeRatio">Waiting for previous-session OI baseline</div></section>
+</div></article>
+    <article class="market"><div class="market-head"><div><h3>NATURALGAS MINI</h3><div class="status" id="gasStatus">● Awaiting broker feed</div></div><div class="expiry-tag" id="gasCardExpiry">Expiry —</div></div><div class="market-price"><b id="gasValue">—</b><span id="gasCardChange">Day change unavailable</span></div><div class="market-grid">
+<section class="data-row"><h4>Volume</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="gasVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="gasVolPe">—</b></div></div><div class="ratio" id="gasVolRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Previous OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="gasPrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="gasPrevOiPe">—</b></div></div><div class="ratio" id="gasPrevOiRatio">Previous-session baseline loading</div></section>
+<section class="data-row"><h4>Current OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="gasOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="gasOiPe">—</b></div></div><div class="ratio" id="gasOiRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Change OI</h4><div class="pair-row"><div class="ce-box"><span>CE CALL</span><b id="gasOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="gasOiChangePe">—</b></div></div><div class="ratio" id="gasOiChangeRatio">Waiting for previous-session OI baseline</div></section>
+</div></article>
   </div>
   <footer>RAJTrader · CE/PE volume, OI and change in OI are shown inside each market card. Green marks the higher side and red the lower side. MCX values appear only after live MCX contracts are connected.</footer>
 </main>
@@ -166,7 +186,7 @@
 const marketIds={NIFTY:["niftyValue","niftyStatus"],BANKNIFTY:["bankniftyValue","bankniftyStatus"],SENSEX:["sensexValue","sensexStatus"],CRUDEOILM:["crudeValue","crudeStatus"],NATURALGASMINI:["gasValue","gasStatus"]};
 const fmt=n=>Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
 function setText(id,value){const el=document.getElementById(id);if(el)el.textContent=value;}
-function setPair(id,a,b,rawA,rawB,mode="higher"){const el=document.getElementById(id);if(!el)return;const ce=el.querySelector(".ce"),pe=el.querySelector(".pe");if(ce)ce.textContent=a;if(pe)pe.textContent=b;if(!ce||!pe)return;ce.classList.remove("is-higher","is-lower","is-positive","is-negative");pe.classList.remove("is-higher","is-lower","is-positive","is-negative");const x=Number(rawA),y=Number(rawB);if(!Number.isFinite(x)||!Number.isFinite(y))return;if(mode==="sign"){if(x>0)ce.classList.add("is-positive");else if(x<0)ce.classList.add("is-negative");if(y>0)pe.classList.add("is-positive");else if(y<0)pe.classList.add("is-negative");}else{const ax=mode==="magnitude"?Math.abs(x):x,ay=mode==="magnitude"?Math.abs(y):y;if(ax>ay){ce.classList.add("is-higher");pe.classList.add("is-lower");}else if(ay>ax){pe.classList.add("is-higher");ce.classList.add("is-lower");}}}
+function setPair(id,a,b,rawA,rawB,mode="higher"){const el=document.getElementById(id);if(!el)return;const ce=el.querySelector(".ce-box b"),pe=el.querySelector(".pe-box b");if(ce)ce.textContent=a;if(pe)pe.textContent=b;if(!ce||!pe)return;ce.classList.remove("is-higher","is-lower","is-positive","is-negative");pe.classList.remove("is-higher","is-lower","is-positive","is-negative");const x=Number(rawA),y=Number(rawB);if(!Number.isFinite(x)||!Number.isFinite(y))return;if(mode==="sign"){if(x>0)ce.classList.add("is-positive");else if(x<0)ce.classList.add("is-negative");if(y>0)pe.classList.add("is-positive");else if(y<0)pe.classList.add("is-negative");}else{const ax=mode==="magnitude"?Math.abs(x):x,ay=mode==="magnitude"?Math.abs(y):y;if(ax>ay){ce.classList.add("is-higher");pe.classList.add("is-lower");}else if(ay>ax){pe.classList.add("is-higher");ce.classList.add("is-lower");}}}
 const previousLtp={};
 async function rajRefresh(){
  try{
@@ -179,7 +199,7 @@ async function rajRefresh(){
   setText("feedState","Live feed: "+s.feed);
   for(const [name,ids] of Object.entries(marketIds)){
    const m=s.markets&&s.markets[name];
-   if(m&&Number.isFinite(m.ltp)){const el=document.getElementById(ids[0]);if(el)el.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});setText(ids[1],"● Live spot tick");previousLtp[name]=m.ltp;
+   if(m&&Number.isFinite(m.ltp)){const el=document.getElementById(ids[0]);if(el)el.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});setText(ids[1],"● Live spot tick");previousLtp[name]=m.ltp; const cardKey=name==="CRUDEOILM"?"crude":name==="NATURALGASMINI"?"gas":name.toLowerCase();setText(cardKey+"CardExpiry",m.expiry||"Expiry —");setText(cardKey+"CardChange",m.change!==null&&m.change!==undefined&&Number.isFinite(Number(m.change))?("Day "+(Number(m.change)>=0?"+":"")+fmt(m.change)+" ("+(Number(m.changePercent)>=0?"+":"")+Number(m.changePercent||0).toFixed(2)+"%)"):"Day change unavailable");
     const key=name==="CRUDEOILM"?"crude":name==="NATURALGASMINI"?"gas":name.toLowerCase(),ticker=document.getElementById("ticker"+name);
     if(ticker){const price=document.getElementById(key+"TickerPrice"),change=document.getElementById(key+"TickerChange"),expiry=document.getElementById(key+"Expiry");
      if(price)price.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
