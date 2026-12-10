@@ -26,11 +26,11 @@
     <strong id="connectionTitle">Broker connection setup required</strong>
     <p id="connectionText">This dashboard is online, but live market data is not connected yet. No sample values are shown as live data.</p>
   </div>
-  <div class="section"><h2>Markets</h2><small>Live feed: not connected</small></div>
+  <div class="section"><h2>Markets</h2><small id="feedState">Checking broker feed…</small></div>
   <div class="markets">
-    <article class="market"><h3>NIFTY 50</h3><div class="status">● Awaiting broker feed</div><div class="value">—</div><div class="hint">Index option chain</div></article>
-    <article class="market"><h3>BANKNIFTY</h3><div class="status">● Awaiting broker feed</div><div class="value">—</div><div class="hint">Index option chain</div></article>
-    <article class="market"><h3>SENSEX</h3><div class="status">● Awaiting broker feed</div><div class="value">—</div><div class="hint">Index option chain</div></article>
+    <article class="market"><h3>NIFTY 50</h3><div class="status" id="niftyStatus">● Awaiting broker feed</div><div class="value" id="niftyValue">—</div><div class="hint">Index option chain</div></article>
+    <article class="market"><h3>BANKNIFTY</h3><div class="status" id="bankniftyStatus">● Awaiting broker feed</div><div class="value" id="bankniftyValue">—</div><div class="hint">Index option chain</div></article>
+    <article class="market"><h3>SENSEX</h3><div class="status" id="sensexStatus">● Awaiting broker feed</div><div class="value" id="sensexValue">—</div><div class="hint">Index option chain</div></article>
     <article class="market"><h3>CRUDEOIL MINI</h3><div class="status">● Awaiting broker feed</div><div class="value">—</div><div class="hint">MCX contracts</div></article>
     <article class="market"><h3>NATURALGAS MINI</h3><div class="status">● Awaiting broker feed</div><div class="value">—</div><div class="hint">MCX contracts</div></article>
   </div>
@@ -44,15 +44,25 @@
   <footer>RAJTrader · Data will appear only after authenticated Angel One feed integration. Market data may be delayed or unavailable during exchange hours or broker outages.</footer>
 </main>
 <script>
-fetch("/api/status").then(r=>r.json()).then(s=>{
-  document.getElementById("serverState").textContent = s.server === "online" ? "SERVER ONLINE" : "SERVER ISSUE";
-  if(s.connection === "credentials_configured_not_connected"){
-    document.getElementById("connectionTitle").textContent = "Angel One credentials detected";
-    document.getElementById("connectionText").textContent = s.message;
+const marketIds={NIFTY:["niftyValue","niftyStatus"],BANKNIFTY:["bankniftyValue","bankniftyStatus"],SENSEX:["sensexValue","sensexStatus"]};
+async function rajRefresh(){
+ try{
+  const s=await fetch("/api/status",{cache:"no-store"}).then(r=>r.json());
+  document.getElementById("serverState").textContent=s.server==="online"?"SERVER ONLINE":"SERVER ISSUE";
+  const title=document.getElementById("connectionTitle"), detail=document.getElementById("connectionText");
+  if(!s.credentialsConfigured){title.textContent="Angel One credentials missing";detail.textContent="Check the four secrets in Render Environment settings.";}
+  else if(s.login==="failed"){title.textContent="Angel One login failed";detail.textContent=s.lastError||"Check Render logs.";}
+  else if(s.login==="authenticated"&&s.websocket==="connected"){title.textContent="Angel One login successful · WebSocket connected";detail.textContent="Instrument master: "+s.instrumentMaster+" · Subscribed tokens: "+s.subscribedTokens+" · Option contracts: "+s.optionContracts+" · Ticks: "+s.tickCount;}
+  else{title.textContent="Angel One: "+s.login;detail.textContent="Waiting for broker authentication.";}
+  document.getElementById("feedState").textContent="Live feed: "+s.feed;
+  for(const [name,ids] of Object.entries(marketIds)){
+   const m=s.markets&&s.markets[name], value=document.getElementById(ids[0]), status=document.getElementById(ids[1]);
+   if(m&&Number.isFinite(m.ltp)){value.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});status.textContent="● Live spot tick";}
+   else{value.textContent="—";status.textContent="● Awaiting broker feed";}
   }
-}).catch(()=>{
-  document.getElementById("serverState").textContent = "STATUS UNAVAILABLE";
-});
+ }catch(e){document.getElementById("serverState").textContent="STATUS UNAVAILABLE";}
+}
+rajRefresh();setInterval(rajRefresh,3000);
 </script>
 <script>
 async function rajRefresh(){
