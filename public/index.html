@@ -40,6 +40,7 @@
     @media(hover:hover){.market:hover,.metric:hover{transform:translateY(-2px)}}
 
   
+.avg-higher{color:#22d68a!important}.avg-lower{color:#ff6577!important}
 /* Classic trading-terminal green/red */
 .market{background:linear-gradient(145deg,#102b2b,#101d2a)!important;border:1px solid #245b4a!important}
 .market:nth-child(even){background:linear-gradient(145deg,#30202a,#171d2b)!important;border-color:#633847!important}
@@ -73,9 +74,9 @@
   </div>
   <div class="section"><h2>Options Day Analysis</h2><small id="optionsState">Waiting for option ticks</small></div>
   <div class="metrics">
-    <div class="metric"><h3>NIFTY</h3><label>CE Volume / PE Volume</label><b id="niftyVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="empty" id="niftyVolHint">Waiting for live contracts</div><div class="ratio" id="niftyVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="niftyOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="niftyOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiChangeRatio">Ratio: —</div><label>CE Day AVG Premium / PE Day AVG Premium</label><b id="niftyAvgPrice" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><label>CE / PE Volume Share</label><b id="niftyVolShare">—</b></div>
-    <div class="metric"><h3>BANKNIFTY</h3><label>CE Volume / PE Volume</label><b id="bankVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="empty" id="bankVolHint">Waiting for live contracts</div><div class="ratio" id="bankVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="bankOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="bankOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiChangeRatio">Ratio: —</div><label>CE Day AVG Premium / PE Day AVG Premium</label><b id="bankAvgPrice" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><label>CE / PE Volume Share</label><b id="bankVolShare">—</b></div>
-    <div class="metric"><h3>SENSEX</h3><label>CE Volume / PE Volume</label><b id="sensexVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="empty" id="sensexVolHint">Waiting for live contracts</div><div class="ratio" id="sensexVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="sensexOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="sensexOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiChangeRatio">Ratio: —</div><label>CE Day AVG Premium / PE Day AVG Premium</label><b id="sensexAvgPrice" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><label>CE / PE Volume Share</label><b id="sensexVolShare">—</b></div>
+    <div class="metric"><h3>NIFTY</h3><label>CE Volume / PE Volume</label><b id="niftyVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="empty" id="niftyVolHint">Waiting for live contracts</div><div class="ratio" id="niftyVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="niftyOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="niftyOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiChangeRatio">Ratio: —</div><label>CE Day AVG Premium / PE Day AVG Premium</label><b id="niftyAvgPrice" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyAvgPriceHint">CE / PE Day AVG comparison: —</div><label>CE / PE Volume Share</label><b id="niftyVolShare">—</b></div>
+    <div class="metric"><h3>BANKNIFTY</h3><label>CE Volume / PE Volume</label><b id="bankVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="empty" id="bankVolHint">Waiting for live contracts</div><div class="ratio" id="bankVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="bankOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="bankOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiChangeRatio">Ratio: —</div><label>CE Day AVG Premium / PE Day AVG Premium</label><b id="bankAvgPrice" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankAvgPriceHint">CE / PE Day AVG comparison: —</div><label>CE / PE Volume Share</label><b id="bankVolShare">—</b></div>
+    <div class="metric"><h3>SENSEX</h3><label>CE Volume / PE Volume</label><b id="sensexVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="empty" id="sensexVolHint">Waiting for live contracts</div><div class="ratio" id="sensexVolRatio">Ratio: —</div><label>CE OI / PE OI</label><b id="sensexOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiRatio">Ratio: —</div><label>CE Change OI / PE Change OI</label><b id="sensexOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiChangeRatio">Ratio: —</div><label>CE Day AVG Premium / PE Day AVG Premium</label><b id="sensexAvgPrice" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexAvgPriceHint">CE / PE Day AVG comparison: —</div><label>CE / PE Volume Share</label><b id="sensexVolShare">—</b></div>
     <div class="metric"><h3>CRUDEOIL MINI</h3><div class="empty">MCX feed not connected yet. Live CE/PE metrics will appear here after contract subscription.</div></div>
     <div class="metric"><h3>NATURALGAS MINI</h3><div class="empty">MCX feed not connected yet. Live CE/PE metrics will appear here after contract subscription.</div></div>
   </div>
@@ -121,6 +122,18 @@ async function rajRefresh(){
    setText(prefix+"VolShare",ceShare===null?"—":ceShare.toFixed(1)+"% / "+peShare.toFixed(1)+"%");
    const priceFmt=v=>v==null||!Number.isFinite(Number(v))?"—":"₹"+Number(v).toFixed(2);
    setPair(prefix+"AvgPrice",priceFmt(o.ceAvgPrice),priceFmt(o.peAvgPrice));
+   const ceAvg=Number(o.ceAvgPrice), peAvg=Number(o.peAvgPrice);
+   const avgHint=document.getElementById(prefix+"AvgPriceHint");
+   if(avgHint){
+    avgHint.classList.remove("avg-higher","avg-lower");
+    if(Number.isFinite(ceAvg)&&Number.isFinite(peAvg)&&ceAvg>0&&peAvg>0){
+     const higher=Math.max(ceAvg,peAvg), lower=Math.min(ceAvg,peAvg);
+     const pct=(higher-lower)/lower*100, times=higher/lower;
+     if(ceAvg>peAvg){avgHint.textContent="CE AVG higher / PE lower · "+pct.toFixed(2)+"% ("+times.toFixed(2)+"×)";avgHint.classList.add("avg-higher");}
+     else if(peAvg>ceAvg){avgHint.textContent="PE AVG higher / CE lower · "+pct.toFixed(2)+"% ("+times.toFixed(2)+"×)";avgHint.classList.add("avg-lower");}
+     else{avgHint.textContent="CE / PE Day AVG equal";}
+    }else{avgHint.textContent="CE / PE Day AVG comparison: —";}
+   }
   }
   setText("optionsState",totalLive+" option contracts with received ticks");
  }catch(e){setText("serverState","STATUS UNAVAILABLE");}
