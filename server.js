@@ -133,7 +133,12 @@ function handleTick(tick) {
     if (token !== index.token) continue;
     const raw = Number(tick.last_traded_price || 0);
     const ltp = raw / 100;
-    state.markets[index.name] = { ltp, exchangeTimestamp: tick.exchange_timestamp || null };
+    const closeRaw = Number(tick.closed_price ?? tick.close_price ?? tick.close ?? tick.prev_close ?? 0);
+    const previousClose = closeRaw > 0 ? closeRaw / 100 : null;
+    const change = previousClose !== null ? ltp - previousClose : null;
+    const changePercent = previousClose ? (change / previousClose) * 100 : null;
+    const oldMarket = state.markets[index.name] || {};
+    state.markets[index.name] = { ...oldMarket, ltp, change, changePercent, exchangeTimestamp: tick.exchange_timestamp || null };
     subscribeIndexOptions(index, ltp);
   }
   if (state.subscribedTokens > 0) state.feed = "market_ticks_receiving";
@@ -236,6 +241,10 @@ function subscribeIndexOptions(index, spot) {
   const chosen = strikes.slice(Math.max(0, strikes.indexOf(atm)-5), strikes.indexOf(atm)+6);
   const selected = chain.filter((row) => chosen.includes(Number(row.strike)/100) && /CE$|PE$/.test(row.symbol));
   if (selected.length) {
+    const expiryDate = parseExpiry(expiry);
+    const today = new Date(); today.setHours(0,0,0,0);
+    const expiryLabel = expiryDate.toDateString() === today.toDateString() ? "Expiry Today" : "Expiry " + expiryDate.toLocaleDateString("en-IN", { weekday: "short" });
+    if (state.markets[index.name]) state.markets[index.name].expiry = expiryLabel;
     indexOptionsInitialized.add(index.name);
     sendSubscription(index.optionExchange, 3, selected.map((row) => String(row.token)));
     queuePreviousCloseOi(selected);
