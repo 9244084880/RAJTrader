@@ -36,6 +36,7 @@ let marketSocket = null;
 let loginPromise = null;
 const paperPositions = [];
 let paperTradeSeq = 1;
+let autoPaper = { enabled:false, status:"STOPPED", message:"Auto trading stopped", market:null, optionType:null, lots:1, token:null, avgPrice:null, previousLtp:null, positionId:null };
 
 function envReady() {
   return Boolean(process.env.ANGEL_API_KEY && process.env.ANGEL_CLIENT_CODE &&
@@ -148,6 +149,7 @@ function handleTick(tick) {
   const token = String(tick && tick.token || "").replace(/"/g, "");
   if (token) {
     tickByToken.set(token, tick);
+    evaluateAutoPaper(token, tick);
     updateOptionMetrics(token, tick);
     const instrument = instrumentByToken.get(token);
     if (instrument) {
@@ -186,6 +188,67 @@ function handleTick(tick) {
   }
   if (state.subscribedTokens > 0) state.feed = "market_ticks_receiving";
 }
+
+function closePaperPosition(pos, exitPrice, reason) {
+  pos.exitPrice = exitPrice;
+  pos.exitAt = new Date().toISOString();
+  pos.pnl = (pos.action === "BUY" ? exitPrice-pos.entryPrice : pos.entryPrice-exitPrice) * pos.quantity;
+  pos.status = "CLOSED";
+  pos.exitReason = reason;
+}
+function evaluateAutoPaper(token, tick) {
+  if (!autoPaper.enabled || token !== autoPaper.token) return;
+  const ltp = Number(tick && tick.last_traded_price || 0) / 100;
+  if (!(ltp > 0)) return;
+  if (autoPaper.status === "WAITING_FOR_CROSS") {
+    const crossedUp = Number(autoPaper.previousLtp) <= Number(autoPaper.avgPrice) && ltp > Number(autoPaper.avgPrice);
+    autoPaper.previousLtp = ltp;
+    if (!crossedUp) return;
+    const row = instrumentByToken.get(token);
+    if (!row) return;
+    const lots = autoPaper.lots;
+    const lotSize = Number(row.lotsize || row.lot_size || 1);
+    const pos = {
+      id:"P"+paperTradeSeq++, market:autoPaper.market, symbol:row.symbol,
+      optionType:autoPaper.optionType, strike:Number(row.strike)/100,
+      expiry:row.expiry, action:"BUY", lots, lotSize, quantity:lots*lotSize,
+      entryPrice:ltp, entryAt:new Date().toISOString(), token, status:"OPEN",
+      auto:true, stopLoss:ltp-5, target:ltp+10, trailingActive:false,
+      highWater:ltp, trailingStop:null
+    };
+    paperPositions.push(pos);
+    autoPaper.positionId = pos.id;
+    autoPaper.status = "POSITION_OPEN";
+    autoPaper.message = "Auto BUY executed at "+ltp.toFixed(2);
+    return;
+  }
+  if (autoPaper.status !== "POSITION_OPEN") return;
+  const pos = paperPositions.find(p => p.id === autoPaper.positionId && p.status === "OPEN");
+  if (!pos) { autoPaper.enabled=false; autoPaper.status="STOPPED"; autoPaper.message="Auto position no longer open"; return; }
+  if (ltp <= pos.stopLoss) {
+    closePaperPosition(pos, ltp, "Initial stoploss hit");
+    autoPaper.enabled=false; autoPaper.status="STOPPED"; autoPaper.message="Auto exit: ₹5 stoploss hit";
+    return;
+  }
+  if (!pos.trailingActive && ltp >= pos.target) {
+    pos.trailingActive = true;
+    pos.highWater = ltp;
+    pos.trailingStop = ltp - 1;
+    autoPaper.message = "Target reached; ₹1 trailing stop active";
+    return;
+  }
+  if (pos.trailingActive) {
+    if (ltp > pos.highWater) {
+      pos.highWater = ltp;
+      pos.trailingStop = ltp - 1;
+    }
+    if (ltp <= pos.trailingStop) {
+      closePaperPosition(pos, ltp, "₹1 trailing stop hit");
+      autoPaper.enabled=false; autoPaper.status="STOPPED"; autoPaper.message="Auto exit: trailing stop hit";
+    }
+  }
+}
+
 function istDateTime(date) {
   const d = new Date(date.getTime() + 330 * 60000);
   return d.getUTCFullYear() + "-" + String(d.getUTCMonth()+1).padStart(2,"0") + "-" + String(d.getUTCDate()).padStart(2,"0") + " " + String(d.getUTCHours()).padStart(2,"0") + ":" + String(d.getUTCMinutes()).padStart(2,"0");
@@ -410,6 +473,48 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify(publicStatus()));
     return;
   }
+
+  if (pathname === "/api/paper/auto" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" });
+    res.end(JSON.stringify({ ok:true, auto:autoPaper }));
+    return;
+  }
+  if (pathname === "/api/paper/auto" && req.method === "POST") {
+    try {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const input = JSON.parse(body || "{}");
+      if (input.enabled === false) {
+        autoPaper.enabled=false; autoPaper.status="STOPPED"; autoPaper.message="Auto trading stopped";
+      } else {
+        const market=String(input.market||"").toUpperCase();
+        const optionType=String(input.optionType||"").toUpperCase();
+        const lots=Number(input.lots);
+        if (!["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].includes(market) || !["CE","PE"].includes(optionType) || !Number.isInteger(lots) || lots<1 || lots>20) throw new Error("Market, CE/PE aur 1–20 lots select karein.");
+        if (state.websocket!=="connected" || !state.liveData) throw new Error("Live broker ticks available nahi hain.");
+        const metrics=state.optionMetrics[market]||{};
+        if (!Number.isFinite(Number(metrics.atmStrike))) throw new Error("ATM strike available nahi hai.");
+        const exchange=market==="NIFTY"||market==="BANKNIFTY"?"NFO":market==="SENSEX"?"BFO":"MCX";
+        const expiry=(state.markets[market]||{}).optionsExpiry;
+        const row=instrumentRows.find(r=>r.exch_seg===exchange&&r.expiry===expiry&&Number(r.strike)/100===Number(metrics.atmStrike)&&String(r.symbol||"").endsWith(optionType)&&(market==="CRUDEOILM"||market==="NATURALGASMINI"?normalizeMcxName(r.name,r.symbol)===market:r.name===market));
+        if (!row) throw new Error("ATM option contract nahi mila.");
+        const token=String(row.token), tick=tickByToken.get(token);
+        const ltp=tick&&Number(tick.last_traded_price)>0?Number(tick.last_traded_price)/100:null;
+        const avg=tick&&Number(tick.average_traded_price)>0?Number(tick.average_traded_price)/100:null;
+        if (!(ltp>0) || !(avg>0)) throw new Error("Selected ATM option ka live LTP aur AVG P dono chahiye.");
+        const existing=paperPositions.find(p=>p.status==="OPEN"&&p.auto);
+        if (existing) throw new Error("Pehle existing Auto Paper position close karein.");
+        autoPaper={enabled:true,status:"WAITING_FOR_CROSS",message:"AVG Price ke upar next cross ka wait",market,optionType,lots,token,avgPrice:avg,previousLtp:ltp,positionId:null,armedAt:new Date().toISOString()};
+      }
+      res.writeHead(200, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" });
+      res.end(JSON.stringify({ ok:true, auto:autoPaper }));
+    } catch(err) {
+      res.writeHead(400, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" });
+      res.end(JSON.stringify({ ok:false, message:String(err.message||err) }));
+    }
+    return;
+  }
+
   if (pathname === "/api/paper" && req.method === "GET") {
     const open = paperPositions.filter(p => p.status === "OPEN").map(p => {
       const tick = tickByToken.get(p.token);
@@ -419,7 +524,7 @@ const server = http.createServer(async (req, res) => {
     });
     const closed = paperPositions.filter(p => p.status === "CLOSED").slice(-30).reverse();
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-    res.end(JSON.stringify({ ok:true, open, closed }));
+    res.end(JSON.stringify({ ok:true, open, closed, auto:autoPaper }));
     return;
   }
   if (pathname === "/api/paper/order" && req.method === "POST") {
