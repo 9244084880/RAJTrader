@@ -54,6 +54,20 @@
 .market .value.up,.market .status.up{color:#22d68a!important}
 .market .value.down,.market .status.down{color:#ff6577!important}
 .market .status{color:#b8c5d6!important}
+.strike-avg{margin-top:18px;padding-top:14px;border-top:1px solid #344258}
+.strike-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#e8f1ff}
+.strike-head b{font-size:18px}
+.strike-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.strike-ce,.strike-pe{padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.strike-ce{background:rgba(0,170,115,.13);border:1px solid #159b70}
+.strike-pe{background:rgba(230,70,100,.13);border:1px solid #c64e68}
+.strike-ce h4,.strike-pe h4{margin:0 0 5px;font-size:15px}
+.strike-ce h4,.strike-ce> b{color:#22d68a}.strike-pe h4,.strike-pe> b{color:#ff6577}
+.strike-grid small{color:#b8c5d6;font-size:12px}
+.strike-grid b{font-size:18px;overflow-wrap:anywhere}
+.avg-signal{font-size:12px;font-weight:700;min-height:18px;color:#ffd166}
+.avg-signal.above{color:#22d68a}.avg-signal.below{color:#ff6577}
+
 .pill{color:#22d68a!important;border-color:#22a875!important;background:#102c26!important}
 
 /* Restored compact live index ticker strip */
@@ -120,31 +134,31 @@
 <label>CE Previous OI / PE Previous OI</label><b id="niftyPrevOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyPrevOiRatio">Previous-session baseline loading</div>
 <label>CE Current OI / PE Current OI</label><b id="niftyOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiRatio">Ratio: —</div>
 <label>CE Change OI / PE Change OI</label><b id="niftyOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="niftyOiChangeRatio">Waiting for previous-session OI baseline</div>
-</div></article>
+</div><section class="strike-avg" id="niftyStrikeAvg"><div class="strike-head"><strong>ATM Strike</strong><b id="niftyStrike">—</b></div><div class="strike-grid"><div class="strike-ce"><h4>CE CALL</h4><small>LTP</small><b id="niftyCeLtp">—</b><small>Day AVG</small><b id="niftyCeAvg">—</b><div class="avg-signal" id="niftyCeAvgSignal">—</div></div><div class="strike-pe"><h4>PE PUT</h4><small>LTP</small><b id="niftyPeLtp">—</b><small>Day AVG</small><b id="niftyPeAvg">—</b><div class="avg-signal" id="niftyPeAvgSignal">—</div></div></div></section></article>
     <article class="market"><h3>BANKNIFTY</h3><div class="status" id="bankStatus">● Awaiting broker feed</div><div class="value" id="bankniftyValue">—</div><div class="hint">Index option chain</div><div class="card-analysis">
 <label>CE Volume / PE Volume</label><b id="bankVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankVolRatio">Ratio: —</div>
 <label>CE Previous OI / PE Previous OI</label><b id="bankPrevOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankPrevOiRatio">Previous-session baseline loading</div>
 <label>CE Current OI / PE Current OI</label><b id="bankOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiRatio">Ratio: —</div>
 <label>CE Change OI / PE Change OI</label><b id="bankOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="bankOiChangeRatio">Waiting for previous-session OI baseline</div>
-</div></article>
+</div><section class="strike-avg" id="bankStrikeAvg"><div class="strike-head"><strong>ATM Strike</strong><b id="bankStrike">—</b></div><div class="strike-grid"><div class="strike-ce"><h4>CE CALL</h4><small>LTP</small><b id="bankCeLtp">—</b><small>Day AVG</small><b id="bankCeAvg">—</b><div class="avg-signal" id="bankCeAvgSignal">—</div></div><div class="strike-pe"><h4>PE PUT</h4><small>LTP</small><b id="bankPeLtp">—</b><small>Day AVG</small><b id="bankPeAvg">—</b><div class="avg-signal" id="bankPeAvgSignal">—</div></div></div></section></article>
     <article class="market"><h3>SENSEX</h3><div class="status" id="sensexStatus">● Awaiting broker feed</div><div class="value" id="sensexValue">—</div><div class="hint">Index option chain</div><div class="card-analysis">
 <label>CE Volume / PE Volume</label><b id="sensexVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexVolRatio">Ratio: —</div>
 <label>CE Previous OI / PE Previous OI</label><b id="sensexPrevOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexPrevOiRatio">Previous-session baseline loading</div>
 <label>CE Current OI / PE Current OI</label><b id="sensexOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiRatio">Ratio: —</div>
 <label>CE Change OI / PE Change OI</label><b id="sensexOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="sensexOiChangeRatio">Waiting for previous-session OI baseline</div>
-</div></article>
+</div><section class="strike-avg" id="sensexStrikeAvg"><div class="strike-head"><strong>ATM Strike</strong><b id="sensexStrike">—</b></div><div class="strike-grid"><div class="strike-ce"><h4>CE CALL</h4><small>LTP</small><b id="sensexCeLtp">—</b><small>Day AVG</small><b id="sensexCeAvg">—</b><div class="avg-signal" id="sensexCeAvgSignal">—</div></div><div class="strike-pe"><h4>PE PUT</h4><small>LTP</small><b id="sensexPeLtp">—</b><small>Day AVG</small><b id="sensexPeAvg">—</b><div class="avg-signal" id="sensexPeAvgSignal">—</div></div></div></section></article>
     <article class="market"><h3>CRUDEOIL MINI</h3><div class="status" id="crudeStatus">● MCX feed not connected</div><div class="value" id="crudeValue">—</div><div class="hint">MCX contracts</div><div class="card-analysis">
 <label>CE Volume / PE Volume</label><b id="crudeVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="crudeVolRatio">Ratio: —</div>
 <label>CE Previous OI / PE Previous OI</label><b id="crudePrevOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="crudePrevOiRatio">Previous-session baseline loading</div>
 <label>CE Current OI / PE Current OI</label><b id="crudeOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="crudeOiRatio">Ratio: —</div>
 <label>CE Change OI / PE Change OI</label><b id="crudeOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="crudeOiChangeRatio">Waiting for previous-session OI baseline</div>
-</div></article>
+</div><section class="strike-avg" id="crudeStrikeAvg"><div class="strike-head"><strong>ATM Strike</strong><b id="crudeStrike">—</b></div><div class="strike-grid"><div class="strike-ce"><h4>CE CALL</h4><small>LTP</small><b id="crudeCeLtp">—</b><small>Day AVG</small><b id="crudeCeAvg">—</b><div class="avg-signal" id="crudeCeAvgSignal">—</div></div><div class="strike-pe"><h4>PE PUT</h4><small>LTP</small><b id="crudePeLtp">—</b><small>Day AVG</small><b id="crudePeAvg">—</b><div class="avg-signal" id="crudePeAvgSignal">—</div></div></div></section></article>
     <article class="market"><h3>NATURALGAS MINI</h3><div class="status" id="gasStatus">● MCX feed not connected</div><div class="value" id="gasValue">—</div><div class="hint">MCX contracts</div><div class="card-analysis">
 <label>CE Volume / PE Volume</label><b id="gasVol" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="gasVolRatio">Ratio: —</div>
 <label>CE Previous OI / PE Previous OI</label><b id="gasPrevOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="gasPrevOiRatio">Previous-session baseline loading</div>
 <label>CE Current OI / PE Current OI</label><b id="gasOi" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="gasOiRatio">Ratio: —</div>
 <label>CE Change OI / PE Change OI</label><b id="gasOiChange" class="pair"><span class="ce">—</span><i>/</i><span class="pe">—</span></b><div class="ratio" id="gasOiChangeRatio">Waiting for previous-session OI baseline</div>
-</div></article>
+</div><section class="strike-avg" id="gasStrikeAvg"><div class="strike-head"><strong>ATM Strike</strong><b id="gasStrike">—</b></div><div class="strike-grid"><div class="strike-ce"><h4>CE CALL</h4><small>LTP</small><b id="gasCeLtp">—</b><small>Day AVG</small><b id="gasCeAvg">—</b><div class="avg-signal" id="gasCeAvgSignal">—</div></div><div class="strike-pe"><h4>PE PUT</h4><small>LTP</small><b id="gasPeLtp">—</b><small>Day AVG</small><b id="gasPeAvg">—</b><div class="avg-signal" id="gasPeAvgSignal">—</div></div></div></section></article>
   </div>
   <footer>RAJTrader · CE/PE volume, OI and change in OI are shown inside each market card. Green marks the higher side and red the lower side. MCX values appear only after live MCX contracts are connected.</footer>
 </main>
@@ -207,6 +221,22 @@ async function rajRefresh(){
      if(ceReady<Math.ceil(live/2)||peReady<Math.ceil(live/2)) oiChangeRatioText+=" · partial baseline";
    }
    setText(prefix+"OiChangeRatio",oiChangeRatioText);
+   const strike=o.atmStrike;
+   setText(prefix+"Strike",strike!==null&&strike!==undefined?fmt(strike):"—");
+   for(const [side,tag] of [["ce","Ce"],["pe","Pe"]]){
+     const ltp=o[side+"AtmLtp"], avg=o[side+"AtmAvg"];
+     setText(prefix+tag+"Ltp",ltp!==null&&ltp!==undefined?fmt(ltp):"—");
+     setText(prefix+tag+"Avg",avg!==null&&avg!==undefined?fmt(avg):"—");
+     const signal=document.getElementById(prefix+tag+"AvgSignal");
+     if(signal){
+       signal.classList.remove("above","below");
+       if(Number.isFinite(Number(ltp))&&Number.isFinite(Number(avg))&&avg>0){
+         if(ltp>avg){signal.textContent="LTP ABOVE DAY AVG";signal.classList.add("above");}
+         else if(ltp<avg){signal.textContent="LTP BELOW DAY AVG";signal.classList.add("below");}
+         else signal.textContent="LTP = DAY AVG";
+       } else signal.textContent="Waiting for live quote";
+     }
+   }
   }
  }catch(e){setText("serverState","STATUS UNAVAILABLE");}
 }
