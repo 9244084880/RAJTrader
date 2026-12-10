@@ -133,7 +133,7 @@ function handleTick(tick) {
     updateOptionMetrics(token, tick);
     const instrument = instrumentByToken.get(token);
     if (instrument && instrument.exch_seg === "MCX") {
-      const name = normalizeMcxName(instrument.name);
+      const name = normalizeMcxName(instrument.name, instrument.symbol);
       if (name && instrument.instrumenttype === "FUTCOM") {
         const raw = Number(tick.last_traded_price || 0), ltp = raw / 100;
         const closeRaw = Number(tick.closed_price || 0), previousClose = closeRaw > 0 ? closeRaw / 100 : null;
@@ -201,7 +201,7 @@ async function runOiBaselineQueue() {
 function updateOptionMetrics(token, tick) {
   const row = instrumentByToken.get(token);
   if (!row || !/CE$|PE$/.test(row.symbol || "")) return;
-  const underlying = ["NIFTY","BANKNIFTY","SENSEX"].includes(row.name) ? row.name : (row.exch_seg === "MCX" ? normalizeMcxName(row.name) : null);
+  const underlying = ["NIFTY","BANKNIFTY","SENSEX"].includes(row.name) ? row.name : (row.exch_seg === "MCX" ? normalizeMcxName(row.name, row.symbol) : null);
   if (!underlying || !state.optionMetrics[underlying]) return;
   const values = { ceVolume:0, peVolume:0, ceOI:0, peOI:0, ceChangeOI:0, peChangeOI:0, ceOiBaselineCount:0, peOiBaselineCount:0, ceAvgPrice:null, peAvgPrice:null, ceAvgPriceWeighted:0, peAvgPriceWeighted:0, ceAvgWeight:0, peAvgWeight:0, liveContracts:0 };
   for (const [key, quote] of tickByToken.entries()) {
@@ -229,15 +229,15 @@ function updateOptionMetrics(token, tick) {
   }
   state.optionMetrics[underlying] = values;
 }
-function normalizeMcxName(value) {
-  const name = String(value || "").toUpperCase().replace(/[^A-Z]/g, "");
+function normalizeMcxName(value, symbol) {
+  const name = (String(value || "") + " " + String(symbol || "")).toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (name.includes("CRUDEOILM")) return "CRUDEOILM";
-  if (name.includes("NATURALGASMINI")) return "NATURALGASMINI";
+  if (name.includes("NATURALGASMINI") || name.includes("NATGASMINI")) return "NATURALGASMINI";
   return null;
 }
 function subscribeMcxFutures() {
   for (const name of ["CRUDEOILM","NATURALGASMINI"]) {
-    const rows = instrumentRows.filter(row => row.exch_seg === "MCX" && normalizeMcxName(row.name) === name && row.instrumenttype === "FUTCOM" && row.expiry && row.token);
+    const rows = instrumentRows.filter(row => row.exch_seg === "MCX" && normalizeMcxName(row.name, row.symbol) === name && row.instrumenttype === "FUTCOM" && row.expiry && row.token);
     const expiries = [...new Set(rows.map(row => row.expiry))].sort((a,b) => parseExpiry(a)-parseExpiry(b));
     const expiry = expiries.find(value => parseExpiry(value) >= new Date(new Date().toDateString()));
     if (!expiry) { console.warn("No current MCX futures contract found for", name); continue; }
@@ -251,7 +251,7 @@ function subscribeMcxFutures() {
 }
 function subscribeMcxOptions(name, spot) {
   if (mcxOptionsInitialized.has(name) || !Number.isFinite(spot) || spot <= 0) return;
-  const rows = instrumentRows.filter(row => row.exch_seg === "MCX" && normalizeMcxName(row.name) === name && row.instrumenttype === "OPTFUT" && row.expiry && row.symbol && row.token && Number(row.strike) > 0);
+  const rows = instrumentRows.filter(row => row.exch_seg === "MCX" && normalizeMcxName(row.name, row.symbol) === name && row.instrumenttype === "OPTFUT" && row.expiry && row.symbol && row.token && Number(row.strike) > 0);
   if (!rows.length) { console.warn("No MCX options in instrument master for", name); return; }
   const expiries = [...new Set(rows.map(row => row.expiry))].sort((a,b) => parseExpiry(a)-parseExpiry(b));
   const expiry = expiries.find(value => parseExpiry(value) >= new Date(new Date().toDateString()));
