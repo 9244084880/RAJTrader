@@ -34,12 +34,11 @@
     <article class="market"><h3>CRUDEOIL MINI</h3><div class="status">● Awaiting broker feed</div><div class="value">—</div><div class="hint">MCX contracts</div></article>
     <article class="market"><h3>NATURALGAS MINI</h3><div class="status">● Awaiting broker feed</div><div class="value">—</div><div class="hint">MCX contracts</div></article>
   </div>
-  <div class="section"><h2>Options analysis</h2><small>Awaiting live contracts</small></div>
-  <div class="metrics">
-    <div class="metric"><label>CE vs PE Volume</label><b id="cepeVolume">—</b><div class="empty" id="cepeVolumeHint">No live data</div></div>
-    <div class="metric"><label>Volume ratio</label><b id="volumeRatio">—</b><div class="empty" id="volumeRatioHint">No live data</div></div>
-    <div class="metric"><label>Open Interest</label><b id="oiCompare">—</b><div class="empty" id="oiHint">No live data</div></div>
-    <div class="metric"><label>Change in OI</label><b id="changeOiCompare">—</b><div class="empty" id="changeOiHint">No live data</div></div>
+  <div class="section"><h2>Options analysis</h2><small id="optionsState">Waiting for option ticks</small></div>
+  <div class="metrics" style="grid-template-columns:1fr">
+    <div class="metric"><label>NIFTY · CE / PE Volume</label><b id="niftyVol">—</b><div class="empty" id="niftyVolHint">No option ticks yet</div><label>Volume ratio</label><b id="niftyVolRatio">—</b><label>CE / PE Open Interest</label><b id="niftyOi">—</b><label>CE / PE Change in OI</label><b id="niftyOiChange">—</b></div>
+    <div class="metric"><label>BANKNIFTY · CE / PE Volume</label><b id="bankVol">—</b><div class="empty" id="bankVolHint">No option ticks yet</div><label>Volume ratio</label><b id="bankVolRatio">—</b><label>CE / PE Open Interest</label><b id="bankOi">—</b><label>CE / PE Change in OI</label><b id="bankOiChange">—</b></div>
+    <div class="metric"><label>SENSEX · CE / PE Volume</label><b id="sensexVol">—</b><div class="empty" id="sensexVolHint">No option ticks yet</div><label>Volume ratio</label><b id="sensexVolRatio">—</b><label>CE / PE Open Interest</label><b id="sensexOi">—</b><label>CE / PE Change in OI</label><b id="sensexOiChange">—</b></div>
   </div>
   <footer>RAJTrader · Data will appear only after authenticated Angel One feed integration. Market data may be delayed or unavailable during exchange hours or broker outages.</footer>
 </main>
@@ -61,18 +60,19 @@ async function rajRefresh(){
    if(m&&Number.isFinite(m.ltp)){setText(ids[0],m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}));setText(ids[1],"● Live spot tick");}
    else{setText(ids[0],"—");setText(ids[1],"● Awaiting broker feed");}
   }
-  const o=s.optionMetrics||{}, live=Number(o.liveContracts||0);
-  if(live){
-   setText("cepeVolume",fmt(o.ceVolume)+" / "+fmt(o.peVolume));
-   setText("cepeVolumeHint","CE volume / PE volume");
-   const vr=o.ceVolume&&o.peVolume?Math.max(o.ceVolume,o.peVolume)/Math.min(o.ceVolume,o.peVolume):null;
-   setText("volumeRatio",vr?vr.toFixed(2)+"×": "—");
-   setText("volumeRatioHint",o.ceVolume>o.peVolume?"CE volume higher":o.peVolume>o.ceVolume?"PE volume higher":"Equal volume");
-   setText("oiCompare",fmt(o.ceOI)+" / "+fmt(o.peOI));
-   setText("oiHint","CE OI / PE OI");
-   setText("changeOiCompare",fmt(o.ceChangeOI)+" / "+fmt(o.peChangeOI));
-   setText("changeOiHint","CE change OI / PE change OI · "+live+" live contracts");
+  const all=s.optionMetrics||{};
+  let totalLive=0;
+  for(const [name,prefix] of [["NIFTY","nifty"],["BANKNIFTY","bank"],["SENSEX","sensex"]]){
+   const o=all[name]||{}, live=Number(o.liveContracts||0); totalLive+=live;
+   if(!live) continue;
+   setText(prefix+"Vol",fmt(o.ceVolume)+" / "+fmt(o.peVolume));
+   setText(prefix+"VolHint","CE volume / PE volume · "+live+" contracts with ticks");
+   const ratio=o.ceVolume&&o.peVolume?Math.max(o.ceVolume,o.peVolume)/Math.min(o.ceVolume,o.peVolume):null;
+   setText(prefix+"VolRatio",ratio?ratio.toFixed(2)+"×":"—");
+   setText(prefix+"Oi",fmt(o.ceOI)+" / "+fmt(o.peOI));
+   setText(prefix+"OiChange",fmt(o.ceChangeOI)+" / "+fmt(o.peChangeOI));
   }
+  setText("optionsState",totalLive+" option contracts with received ticks");
  }catch(e){setText("serverState","STATUS UNAVAILABLE");}
 }
 rajRefresh();setInterval(rajRefresh,3000);
