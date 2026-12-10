@@ -52,8 +52,7 @@ async function connectAngelOne() {
       jwttoken: session.data.jwtToken,
       apikey: apiKey,
       clientcode: clientCode,
-      feedtype: "market_data",
-      feedtoken: session.data.feedToken
+      feedtype: session.data.feedToken
     });
     marketSocket.on("tick", () => {
       state.tickCount += 1;
@@ -61,10 +60,7 @@ async function connectAngelOne() {
       state.liveData = true;
       state.lastError = null;
     });
-    marketSocket.on("error", (err) => {
-      state.websocket = "error";
-      state.lastError = safeError(err);
-    });
+    marketSocket.customError();
     marketSocket.on("close", () => {
       state.websocket = "disconnected";
       state.feed = "disconnected";
