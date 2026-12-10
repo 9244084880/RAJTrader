@@ -11,8 +11,8 @@ const state = {
   websocket: "disconnected", feed: "not_subscribed", liveData: false,
   lastTickAt: null, tickCount: 0, lastError: null, profile: null,
   instrumentMaster: "not_loaded", subscribedTokens: 0, optionContracts: 0,
-  markets: { NIFTY: null, BANKNIFTY: null, SENSEX: null },
-  optionMetrics: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX"].map(name => [name, { ceVolume: 0, peVolume: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, ceAvgPrice: null, peAvgPrice: null, liveContracts: 0 }]))
+  markets: { NIFTY: null, BANKNIFTY: null, SENSEX: null, CRUDEOILM: null, NATURALGASMINI: null },
+  optionMetrics: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].map(name => [name, { ceVolume: 0, peVolume: 0, ceOI: 0, peOI: 0, ceChangeOI: 0, peChangeOI: 0, ceOiBaselineCount: 0, peOiBaselineCount: 0, ceAvgPrice: null, peAvgPrice: null, liveContracts: 0 }]))
 };
 const INDEXES = [
   { name: "NIFTY", exchangeType: 1, token: "99926000", optionExchange: 2, masterName: "NIFTY", step: 50 },
@@ -25,6 +25,8 @@ const oiBaselineQueue = [];
 let oiBaselineWorkerRunning = false;
 const subscribed = new Set();
 const indexOptionsInitialized = new Set();
+const mcxFuturesByName = new Map();
+const mcxOptionsInitialized = new Set();
 let instrumentRows = [];
 const instrumentByToken = new Map();
 let smartApi = null;
@@ -82,6 +84,7 @@ async function connectAngelOne() {
     state.feed = "connected_subscribing_indices";
     await loadInstrumentMaster();
     subscribeIndexSpots();
+    subscribeMcxFutures();
     return true;
   })().catch((err) => {
     state.login = "failed";
@@ -128,6 +131,18 @@ function handleTick(tick) {
   if (token) {
     tickByToken.set(token, tick);
     updateOptionMetrics(token, tick);
+    const instrument = instrumentByToken.get(token);
+    if (instrument && instrument.exch_seg === "MCX") {
+      const name = normalizeMcxName(instrument.name);
+      if (name && instrument.instrumenttype === "FUTCOM") {
+        const raw = Number(tick.last_traded_price || 0), ltp = raw / 100;
+        const closeRaw = Number(tick.closed_price || 0), previousClose = closeRaw > 0 ? closeRaw / 100 : null;
+        const change = previousClose !== null ? ltp - previousClose : null;
+        const changePercent = previousClose ? change / previousClose * 100 : null;
+        state.markets[name] = { ...(state.markets[name] || {}), ltp, change, changePercent, expiry: instrument.expiry || null, symbol: instrument.symbol, exchangeTimestamp: tick.exchange_timestamp || null };
+        subscribeMcxOptions(name, ltp);
+      }
+    }
   }
   for (const index of INDEXES) {
     if (token !== index.token) continue;
@@ -186,8 +201,8 @@ async function runOiBaselineQueue() {
 function updateOptionMetrics(token, tick) {
   const row = instrumentByToken.get(token);
   if (!row || !/CE$|PE$/.test(row.symbol || "")) return;
-  const underlying = row.name;
-  if (!["NIFTY","BANKNIFTY","SENSEX"].includes(underlying)) return;
+  const underlying = ["NIFTY","BANKNIFTY","SENSEX"].includes(row.name) ? row.name : (row.exch_seg === "MCX" ? normalizeMcxName(row.name) : null);
+  if (!underlying || !state.optionMetrics[underlying]) return;
   const values = { ceVolume:0, peVolume:0, ceOI:0, peOI:0, ceChangeOI:0, peChangeOI:0, ceOiBaselineCount:0, peOiBaselineCount:0, ceAvgPrice:null, peAvgPrice:null, ceAvgPriceWeighted:0, peAvgPriceWeighted:0, ceAvgWeight:0, peAvgWeight:0, liveContracts:0 };
   for (const [key, quote] of tickByToken.entries()) {
     const instrument = instrumentByToken.get(key);
@@ -213,6 +228,46 @@ function updateOptionMetrics(token, tick) {
     delete values[side+"AvgPriceWeighted"]; delete values[side+"AvgWeight"];
   }
   state.optionMetrics[underlying] = values;
+}
+function normalizeMcxName(value) {
+  const name = String(value || "").toUpperCase().replace(/[^A-Z]/g, "");
+  if (name.includes("CRUDEOILM")) return "CRUDEOILM";
+  if (name.includes("NATURALGASMINI")) return "NATURALGASMINI";
+  return null;
+}
+function subscribeMcxFutures() {
+  for (const name of ["CRUDEOILM","NATURALGASMINI"]) {
+    const rows = instrumentRows.filter(row => row.exch_seg === "MCX" && normalizeMcxName(row.name) === name && row.instrumenttype === "FUTCOM" && row.expiry && row.token);
+    const expiries = [...new Set(rows.map(row => row.expiry))].sort((a,b) => parseExpiry(a)-parseExpiry(b));
+    const expiry = expiries.find(value => parseExpiry(value) >= new Date(new Date().toDateString()));
+    if (!expiry) { console.warn("No current MCX futures contract found for", name); continue; }
+    const chosen = rows.filter(row => row.expiry === expiry).slice(0,1);
+    if (!chosen.length) continue;
+    mcxFuturesByName.set(name, chosen[0]);
+    sendSubscription(5, 2, chosen.map(row => String(row.token)));
+    state.markets[name] = { ...(state.markets[name] || {}), expiry, symbol: chosen[0].symbol, status: "subscribed_waiting_for_tick" };
+    console.log(name, "MCX futures subscribed:", chosen[0].symbol, "token:", chosen[0].token);
+  }
+}
+function subscribeMcxOptions(name, spot) {
+  if (mcxOptionsInitialized.has(name) || !Number.isFinite(spot) || spot <= 0) return;
+  const rows = instrumentRows.filter(row => row.exch_seg === "MCX" && normalizeMcxName(row.name) === name && row.instrumenttype === "OPTFUT" && row.expiry && row.symbol && row.token && Number(row.strike) > 0);
+  if (!rows.length) { console.warn("No MCX options in instrument master for", name); return; }
+  const expiries = [...new Set(rows.map(row => row.expiry))].sort((a,b) => parseExpiry(a)-parseExpiry(b));
+  const expiry = expiries.find(value => parseExpiry(value) >= new Date(new Date().toDateString()));
+  if (!expiry) return;
+  const chain = rows.filter(row => row.expiry === expiry);
+  const strikes = [...new Set(chain.map(row => Number(row.strike)/100))].sort((a,b)=>a-b);
+  const atm = strikes.reduce((best,strike)=>Math.abs(strike-spot)<Math.abs(best-spot)?strike:best,strikes[0]);
+  const ix = strikes.indexOf(atm), chosen = strikes.slice(Math.max(0,ix-5),ix+6);
+  const selected = chain.filter(row => chosen.includes(Number(row.strike)/100) && /CE$|PE$/.test(row.symbol));
+  if (!selected.length) return;
+  mcxOptionsInitialized.add(name);
+  sendSubscription(5,3,selected.map(row=>String(row.token)));
+  queuePreviousCloseOi(selected);
+  state.optionContracts += selected.length;
+  if (state.markets[name]) state.markets[name].optionsExpiry = expiry;
+  console.log(name,"MCX options subscribed:",selected.length,"expiry:",expiry,"ATM:",atm);
 }
 function parseExpiry(value) {
   const match = String(value || "").match(/^(\d{1,2})([A-Z]{3})(\d{4})$/i);
@@ -261,7 +316,7 @@ function publicStatus() {
     profile: state.profile, lastError: state.lastError,
     instrumentMaster: state.instrumentMaster, subscribedTokens: state.subscribedTokens,
     optionContracts: state.optionContracts, markets: state.markets,
-    optionMetrics: state.optionMetrics
+    optionMetrics: state.optionMetrics, mcxSubscriptions: [...mcxFuturesByName.keys()]
   };
 }
 const server = http.createServer(async (req, res) => {
