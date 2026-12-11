@@ -22,6 +22,8 @@ const INDEXES = [
 ];
 const tickByToken = new Map();
 const previousCloseOiByToken = new Map();
+const mcxPreviousCloseByToken = new Map();
+const mcxCloseLoadInFlight = new Set();
 const oiBaselineQueue = [];
 const oiBaselineStats = { requested: 0, loaded: 0, failed: 0, lastError: null, lastLoadedAt: null };
 let oiBaselineWorkerRunning = false;
@@ -167,10 +169,12 @@ function handleTick(tick) {
       const name = normalizeMcxName(instrument.name, instrument.symbol);
       if (name && instrument.instrumenttype === "FUTCOM") {
         const raw = Number(tick.last_traded_price || 0), ltp = raw / 100;
-        const closeRaw = Number(tick.closed_price || 0), previousClose = closeRaw > 0 ? closeRaw / 100 : null;
+        const closeRaw = Number(tick.closed_price ?? tick.close_price ?? tick.close ?? tick.prev_close ?? 0);
+        const tickPreviousClose = closeRaw > 0 ? closeRaw / 100 : null;
+        const previousClose = tickPreviousClose || mcxPreviousCloseByToken.get(token) || null;
         const change = previousClose !== null ? ltp - previousClose : null;
         const changePercent = previousClose ? change / previousClose * 100 : null;
-        state.markets[name] = { ...(state.markets[name] || {}), ltp, change, changePercent, expiry: instrument.expiry || null, symbol: instrument.symbol, exchangeTimestamp: tick.exchange_timestamp || null };
+        state.markets[name] = { ...(state.markets[name] || {}), ltp, previousClose, change, changePercent, expiry: instrument.expiry || null, symbol: instrument.symbol, exchangeTimestamp: tick.exchange_timestamp || null };
         subscribeMcxOptions(name, ltp);
       }
     }
@@ -387,6 +391,42 @@ function normalizeMcxName(value, symbol) {
   if (name.includes("CRUDEOILM")) return "CRUDEOILM";
   if (name.includes("NATURALGASMINI") || name.includes("NATGASMINI")) return "NATURALGASMINI";
   return null;
+}
+async function loadMcxPreviousClose(name, instrument) {
+  const token = String(instrument.token);
+  if (!smartApi || mcxPreviousCloseByToken.has(token) || mcxCloseLoadInFlight.has(token)) return;
+  mcxCloseLoadInFlight.add(token);
+  try {
+    const istNow = new Date(Date.now() + 330 * 60000);
+    const todayStart = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - 330 * 60000);
+    const from = new Date(todayStart.getTime() - 10 * 86400000);
+    const response = await smartApi.getCandleData({
+      exchange: "MCX",
+      symboltoken: token,
+      interval: "ONE_DAY",
+      fromdate: istDateTime(from),
+      todate: istDateTime(new Date())
+    });
+    const candles = response && response.status === true && Array.isArray(response.data) ? response.data : [];
+    const valid = candles.filter(candle => {
+      if (!Array.isArray(candle) || candle.length < 5 || !Number.isFinite(Number(candle[4])) || Number(candle[4]) <= 0) return false;
+      const timestamp = Date.parse(candle[0]);
+      return Number.isFinite(timestamp) && timestamp < todayStart.getTime();
+    }).sort((a, b) => Date.parse(b[0]) - Date.parse(a[0]));
+    if (!valid.length) throw new Error((response && response.message) || "No previous daily MCX candle returned");
+    const previousClose = Number(valid[0][4]);
+    mcxPreviousCloseByToken.set(token, previousClose);
+    const market = state.markets[name] || {};
+    if (Number.isFinite(Number(market.ltp)) && Number(market.ltp) > 0) {
+      const change = Number(market.ltp) - previousClose;
+      state.markets[name] = { ...market, previousClose, change, changePercent: change / previousClose * 100 };
+    }
+    console.log(name, "MCX previous close loaded:", previousClose, "from", valid[0][0]);
+  } catch (err) {
+    console.warn(name, "MCX previous close unavailable:", safeError(err));
+  } finally {
+    mcxCloseLoadInFlight.delete(token);
+  }
 }
 function subscribeMcxFutures() {
   for (const name of ["CRUDEOILM","NATURALGASMINI"]) {
