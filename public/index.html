@@ -184,8 +184,8 @@
           <div class="chain-cell"><span>AVG PRICE</span><b id="selectedCeAvg">—</b></div>
         </div></section>
         <section class="chain-side pe-side"><h4>PE · PUT</h4><div class="chain-pair">
-          <div class="chain-cell"><span>AVG PRICE</span><b id="selectedPeAvg">—</b></div>
           <div class="chain-cell"><span>LTP</span><b id="selectedPeLtp">—</b></div>
+          <div class="chain-cell"><span>AVG PRICE</span><b id="selectedPeAvg">—</b></div>
         </div></section>
       </div>
       <div class="chain-signals"><span id="selectedCeSignal">CE waiting for live quote</span><span id="selectedPeSignal">PE waiting for live quote</span></div>
@@ -297,11 +297,14 @@ async function rajRefresh(){
     const signal=document.getElementById("selected"+tag+"Signal");
     if(signal){
       signal.classList.remove("above","below");
-      if(Number.isFinite(Number(ltp))&&Number.isFinite(Number(avg))&&Number(avg)>0){
+      const hasLtp=ltp!==null&&ltp!==undefined&&Number.isFinite(Number(ltp))&&Number(ltp)>0;
+      const hasAvg=avg!==null&&avg!==undefined&&Number.isFinite(Number(avg))&&Number(avg)>0;
+      if(hasLtp&&hasAvg){
         if(Number(ltp)>Number(avg)){signal.textContent="LTP ABOVE DAY AVG";signal.classList.add("above");}
         else if(Number(ltp)<Number(avg)){signal.textContent="LTP BELOW DAY AVG";signal.classList.add("below");}
         else signal.textContent="LTP = DAY AVG";
-      }else signal.textContent="Waiting for live quote";
+      }else if(hasLtp) signal.textContent="LTP received · AVG PRICE unavailable";
+      else signal.textContent="Waiting for live option tick";
     }
   }
  }catch(e){setText("serverState","STATUS UNAVAILABLE");}
