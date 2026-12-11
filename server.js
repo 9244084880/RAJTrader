@@ -158,7 +158,8 @@ function handleTick(tick) {
       const isMcxFuture = instrument.exch_seg === "MCX" && instrument.instrumenttype === "FUTCOM";
       if (isIndexFuture || isMcxFuture) {
         const futureName = indexFutureName || normalizeMcxName(instrument.name, instrument.symbol);
-        const rawLtp = Number(tick.last_traded_price || 0), rawAvg = Number(tick.average_traded_price || 0);
+        const rawLtp = Number(tick.last_traded_price ?? tick.lastTradedPrice ?? 0);
+        const rawAvg = Number(tick.average_traded_price ?? tick.avg_traded_price ?? tick.averageTradedPrice ?? tick.avg_price ?? 0);
         state.futures[futureName] = { ltp: rawLtp > 0 ? rawLtp / 100 : null, avgPrice: rawAvg > 0 ? rawAvg / 100 : null, expiry: instrument.expiry || null, symbol: instrument.symbol || null, exchangeTimestamp: tick.exchange_timestamp || null };
       }
     }
@@ -329,11 +330,11 @@ function updateOptionMetrics(token, tick) {
       : (instrument.exch_seg === "MCX" ? normalizeMcxName(instrument.name, instrument.symbol) : null);
     if (instrumentUnderlying !== underlying) continue;
     const side = instrument.symbol.endsWith("CE") ? "ce" : "pe";
-    const volume = Number(quote.volume_trade_for_the_day ?? quote.vol_traded ?? 0);
-    const oi = Number(quote.open_interest ?? 0);
+    const volume = Number(quote.volume_trade_for_the_day ?? quote.vol_traded ?? quote.volume ?? quote.volumeTradeForTheDay ?? 0);
+    const oi = Number(quote.open_interest ?? quote.oi ?? quote.openInterest ?? 0);
     const baseline = previousCloseOiByToken.get(key);
     if (Number.isFinite(baseline)) values[side+"PreviousOI"] += baseline;
-    const avgRaw = Number(quote.average_traded_price ?? 0);
+    const avgRaw = Number(quote.average_traded_price ?? quote.avg_traded_price ?? quote.averageTradedPrice ?? quote.avg_price ?? 0);
     const avgPrice = avgRaw > 0 ? avgRaw / 100 : null;
     values[side+"Volume"] += Number.isFinite(volume) ? volume : 0;
     values[side+"OI"] += Number.isFinite(oi) ? oi : 0;
@@ -363,7 +364,7 @@ function updateOptionMetrics(token, tick) {
       values.atmStrike=strike;
       for(const x of candidates.filter(x=>x.strike===strike)){
         const side=x.row.symbol.endsWith("CE")?"ce":"pe";
-        const rawLtp=Number(x.quote.last_traded_price||0),rawAvg=Number(x.quote.average_traded_price||0);
+        const rawLtp=Number(x.quote.last_traded_price??x.quote.lastTradedPrice??0),rawAvg=Number(x.quote.average_traded_price??x.quote.avg_traded_price??x.quote.averageTradedPrice??x.quote.avg_price??0);
         values[side+"AtmLtp"]=rawLtp>0?rawLtp/100:null;
         values[side+"AtmAvg"]=rawAvg>0?rawAvg/100:null;
       }
