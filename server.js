@@ -454,6 +454,31 @@ function subscribeIndexOptions(index, spot) {
     console.log(index.name, "options subscribed:", selected.length, "expiry:", expiry, "ATM:", atm);
   }
 }
+function optionTickDiagnostics() {
+  const result = {};
+  for (const name of ["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"]) {
+    const market = state.optionMetrics[name] || {};
+    const expiry = (state.markets[name] || {}).optionsExpiry || null;
+    let mapped = 0, matchingExpiry = 0, volumeFieldCount = 0, oiFieldCount = 0, avgFieldCount = 0;
+    let sample = null;
+    for (const [token, quote] of tickByToken.entries()) {
+      const row = instrumentByToken.get(token);
+      if (!row || !/CE$|PE$/.test(row.symbol || "")) continue;
+      const underlying = ["NIFTY","BANKNIFTY","SENSEX"].includes(row.name) ? row.name : (row.exch_seg === "MCX" ? normalizeMcxName(row.name, row.symbol) : null);
+      if (underlying !== name) continue;
+      mapped++;
+      if (expiry && row.expiry !== expiry) continue;
+      matchingExpiry++;
+      const has = keys => keys.some(k => quote[k] !== undefined && quote[k] !== null && quote[k] !== "");
+      if (has(["volume_trade_for_the_day","vol_traded","volume","volumeTradeForTheDay"])) volumeFieldCount++;
+      if (has(["open_interest","oi","openInterest"])) oiFieldCount++;
+      if (has(["average_traded_price","averageTradedPrice","avg_price"])) avgFieldCount++;
+      if (!sample) sample = { token, symbol: row.symbol, expiry: row.expiry, fields: Object.keys(quote || {}), volume: quote.volume_trade_for_the_day ?? quote.vol_traded ?? quote.volume ?? quote.volumeTradeForTheDay ?? null, oi: quote.open_interest ?? quote.oi ?? quote.openInterest ?? null, avg: quote.average_traded_price ?? quote.averageTradedPrice ?? quote.avg_price ?? null };
+    }
+    result[name] = { expiry, mappedOptionTicks: mapped, currentExpiryTicks: matchingExpiry, volumeFieldTicks: volumeFieldCount, oiFieldTicks: oiFieldCount, avgFieldTicks: avgFieldCount, metricsLiveContracts: Number(market.liveContracts || 0), sample };
+  }
+  return result;
+}
 function publicStatus() {
   return {
     app: "RAJTrader", server: state.server, broker: state.broker,
@@ -463,7 +488,8 @@ function publicStatus() {
     profile: state.profile, lastError: state.lastError,
     instrumentMaster: state.instrumentMaster, subscribedTokens: state.subscribedTokens,
     optionContracts: state.optionContracts, markets: state.markets, futures: state.futures,
-    optionMetrics: state.optionMetrics, oiBaseline: { ...oiBaselineStats, cached: previousCloseOiByToken.size, pending: oiBaselineQueue.length }, mcxSubscriptions: [...mcxFuturesByName.keys()]
+    optionMetrics: state.optionMetrics, optionTickDiagnostics: optionTickDiagnostics(),
+    oiBaseline: { ...oiBaselineStats, cached: previousCloseOiByToken.size, pending: oiBaselineQueue.length }, mcxSubscriptions: [...mcxFuturesByName.keys()]
   };
 }
 const server = http.createServer(async (req, res) => {
