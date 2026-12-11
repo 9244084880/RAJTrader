@@ -274,14 +274,19 @@ async function runOiBaselineQueue() {
         try {
           const istNow = new Date(Date.now() + 330 * 60000);
           const todayStart = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - 330 * 60000);
-          const from = new Date(todayStart.getTime() - 10 * 86400000);
+          const from = new Date(todayStart.getTime() - 30 * 86400000);
           const to = new Date(todayStart.getTime() - 60000);
+          const intervals = ["ONE_DAY", "THREE_MINUTE", "ONE_HOUR"];
           const response = await smartApi.getOIData({
-            exchange: item.exchange, symboltoken: item.token, interval: "THREE_MINUTE",
+            exchange: item.exchange, symboltoken: item.token, interval: intervals[attempt - 1],
             fromdate: istDateTime(from), todate: istDateTime(to)
           });
           const rows = response && response.status === true && Array.isArray(response.data) ? response.data : [];
-          const valid = rows.filter(x => x && x.oi !== undefined && x.oi !== null && Number.isFinite(Number(x.oi)));
+          const valid = rows.filter(x => {
+            if (!x || x.oi === undefined || x.oi === null || !Number.isFinite(Number(x.oi))) return false;
+            const timestamp = Date.parse(x.time || x.timestamp || "");
+            return Number.isFinite(timestamp) && timestamp < todayStart.getTime();
+          });
           valid.sort((a,b) => {
             const ta = Date.parse(a.time || a.timestamp || "") || 0;
             const tb = Date.parse(b.time || b.timestamp || "") || 0;
