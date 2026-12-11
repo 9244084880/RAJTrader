@@ -96,16 +96,20 @@
 .chain-preview{margin:0 0 14px;padding:12px;border:1px solid #344c68;border-radius:12px;background:#071525aa}
 .chain-title{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:9px;color:#edf4ff;font-size:12px}
 .chain-title span{color:#ffd166;font-size:11px}
-.chain-table{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px}
-.chain-head,.chain-values{display:contents}
-.chain-head span,.chain-values b{padding:9px 3px;text-align:center;min-width:0;overflow-wrap:anywhere}
-.chain-head{font-size:11px;font-weight:800}
-.ce-head span{background:#06432f;color:#29e0a0}
-.pe-head span{background:#511e30;color:#ff8295}
-.chain-strike{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:12px;padding:9px;background:#1d2850;border:1px solid #5264ad;border-radius:7px;color:#e8edff}
-.chain-strike span{font-size:10px;color:#b9c7e8}.chain-strike b{font-size:18px}
-.ce-values b{background:#003d2c;color:#22d68a;border:1px solid #159b70;border-radius:7px}
-.pe-values b{background:#451d2b;color:#ff7187;border:1px solid #c64e68;border-radius:7px}
+.chain-table{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chain-strike{grid-column:1/-1;grid-row:1;display:flex;justify-content:center;align-items:center;gap:12px;padding:12px;background:#1d2850;border:1px solid #5264ad;border-radius:9px;color:#e8edff}
+.chain-strike span{font-size:11px;color:#b9c7e8}.chain-strike b{font-size:20px}
+.chain-side{min-width:0;border-radius:10px;padding:9px;display:grid;gap:8px}
+.chain-side h4{margin:0;font-size:13px;text-align:center}
+.chain-side .chain-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chain-side .chain-cell{min-width:0;padding:9px 5px;border-radius:8px;text-align:center;display:grid;gap:5px}
+.chain-side .chain-cell span{font-size:10px;font-weight:800;letter-spacing:.3px}
+.chain-side .chain-cell b{font-size:clamp(14px,4vw,19px);overflow-wrap:anywhere;line-height:1.2}
+.ce-side{background:#003d2c66;border:1px solid #159b70}.ce-side h4,.ce-side .chain-cell{color:#22d68a}
+.ce-side .chain-cell{background:#003d2c;border:1px solid #159b70}
+.pe-side{background:#451d2b66;border:1px solid #c64e68}.pe-side h4,.pe-side .chain-cell{color:#ff7187}
+.pe-side .chain-cell{background:#451d2b;border:1px solid #c64e68}
+@media(max-width:380px){.chain-side{padding:6px}.chain-side .chain-cell{padding:8px 3px}.chain-side .chain-cell span{font-size:9px}}
 .chain-signals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;font-size:10px;color:#ffd166}
 .chain-signals .above{color:#22d68a}.chain-signals .below{color:#ff6577}
 
@@ -173,11 +177,16 @@
     </select>
     <div class="chain-preview">
       <div class="chain-title"><b id="selectedChainTitle">OPTIONS CHAIN · NIFTY</b><span>ATM</span></div>
-      <div class="chain-table"><div class="chain-head ce-head"><span>LTP</span><span>AVG P</span></div>
-        <div class="chain-strike"><span>STRIKE PRICE</span><b id="selectedStrike">—</b></div>
-        <div class="chain-head pe-head"><span>AVG P</span><span>LTP</span></div>
-        <div class="chain-values ce-values"><b id="selectedCeLtp">—</b><b id="selectedCeAvg">—</b></div>
-        <div class="chain-values pe-values"><b id="selectedPeAvg">—</b><b id="selectedPeLtp">—</b></div>
+      <div class="chain-table">
+        <div class="chain-strike"><span>ATM STRIKE PRICE</span><b id="selectedStrike">—</b></div>
+        <section class="chain-side ce-side"><h4>CE · CALL</h4><div class="chain-pair">
+          <div class="chain-cell"><span>LTP</span><b id="selectedCeLtp">—</b></div>
+          <div class="chain-cell"><span>AVG PRICE</span><b id="selectedCeAvg">—</b></div>
+        </div></section>
+        <section class="chain-side pe-side"><h4>PE · PUT</h4><div class="chain-pair">
+          <div class="chain-cell"><span>AVG PRICE</span><b id="selectedPeAvg">—</b></div>
+          <div class="chain-cell"><span>LTP</span><b id="selectedPeLtp">—</b></div>
+        </div></section>
       </div>
       <div class="chain-signals"><span id="selectedCeSignal">CE waiting for live quote</span><span id="selectedPeSignal">PE waiting for live quote</span></div>
     </div>
