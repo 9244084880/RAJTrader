@@ -768,6 +768,7 @@ setInterval(() => {
   if (age > 15000 && state.websocket === "connected") {
     state.liveData = false;
     state.feed = "stale_no_recent_ticks";
+    scheduleReconnect("No broker ticks for " + Math.round(age / 1000) + " seconds");
   }
 }, 5000);
 
