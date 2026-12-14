@@ -331,6 +331,7 @@ function updateOptionMetrics(token, tick) {
   const underlying = ["NIFTY","BANKNIFTY","SENSEX"].includes(row.name) ? row.name : (row.exch_seg === "MCX" ? normalizeMcxName(row.name, row.symbol) : null);
   if (!underlying || !state.optionMetrics[underlying]) return;
   const values = { ceVolume:0, peVolume:0, cePreviousOI:0, pePreviousOI:0, ceOI:0, peOI:0, ceChangeOI:0, peChangeOI:0, ceOiBaselineCount:0, peOiBaselineCount:0, ceAvgPrice:null, peAvgPrice:null, atmStrike:null, ceAtmLtp:null, peAtmLtp:null, ceAtmAvg:null, peAtmAvg:null, ceAvgPriceWeighted:0, peAvgPriceWeighted:0, ceAvgWeight:0, peAvgWeight:0, liveContracts:0 };
+  const expiryWanted = (state.markets[underlying] || {}).optionsExpiry || null;
   for (const [key, quote] of tickByToken.entries()) {
     const instrument = instrumentByToken.get(key);
     if (!instrument || !/CE$|PE$/.test(instrument.symbol || "")) continue;
@@ -338,6 +339,7 @@ function updateOptionMetrics(token, tick) {
       ? instrument.name
       : (instrument.exch_seg === "MCX" ? normalizeMcxName(instrument.name, instrument.symbol) : null);
     if (instrumentUnderlying !== underlying) continue;
+    if (expiryWanted && instrument.expiry !== expiryWanted) continue;
     const side = instrument.symbol.endsWith("CE") ? "ce" : "pe";
     const volume = Number(quote.volume_trade_for_the_day ?? quote.vol_traded ?? quote.volume ?? quote.volumeTradeForTheDay ?? 0);
     const oi = Number(quote.open_interest ?? quote.oi ?? quote.openInterest ?? 0);
