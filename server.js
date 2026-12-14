@@ -188,7 +188,7 @@ function handleTick(tick) {
     const change = previousClose !== null ? ltp - previousClose : null;
     const changePercent = previousClose ? (change / previousClose) * 100 : null;
     const oldMarket = state.markets[index.name] || {};
-    state.markets[index.name] = { ...oldMarket, ltp, change, changePercent, exchangeTimestamp: tick.exchange_timestamp || null };
+    state.markets[index.name] = { ...oldMarket, ltp, previousClose, change, changePercent, exchangeTimestamp: tick.exchange_timestamp || null };
     subscribeIndexOptions(index, ltp);
   }
   if (state.subscribedTokens > 0) state.feed = "market_ticks_receiving";
@@ -520,8 +520,8 @@ function optionTickDiagnostics() {
       const has = keys => keys.some(k => quote[k] !== undefined && quote[k] !== null && quote[k] !== "");
       if (has(["volume_trade_for_the_day","vol_traded","volume","volumeTradeForTheDay"])) volumeFieldCount++;
       if (has(["open_interest","oi","openInterest"])) oiFieldCount++;
-      if (has(["average_traded_price","averageTradedPrice","avg_price"])) avgFieldCount++;
-      if (!sample) sample = { token, symbol: row.symbol, expiry: row.expiry, fields: Object.keys(quote || {}), volume: quote.volume_trade_for_the_day ?? quote.vol_traded ?? quote.volume ?? quote.volumeTradeForTheDay ?? null, oi: quote.open_interest ?? quote.oi ?? quote.openInterest ?? null, avg: quote.average_traded_price ?? quote.averageTradedPrice ?? quote.avg_price ?? null };
+      if (has(["average_traded_price","avg_traded_price","averageTradedPrice","avg_price"])) avgFieldCount++;
+      if (!sample) sample = { token, symbol: row.symbol, expiry: row.expiry, fields: Object.keys(quote || {}), volume: quote.volume_trade_for_the_day ?? quote.vol_traded ?? quote.volume ?? quote.volumeTradeForTheDay ?? null, oi: quote.open_interest ?? quote.oi ?? quote.openInterest ?? null, avg: quote.average_traded_price ?? quote.avg_traded_price ?? quote.averageTradedPrice ?? quote.avg_price ?? null };
     }
     result[name] = { expiry, mappedOptionTicks: mapped, currentExpiryTicks: matchingExpiry, volumeFieldTicks: volumeFieldCount, oiFieldTicks: oiFieldCount, avgFieldTicks: avgFieldCount, metricsLiveContracts: Number(market.liveContracts || 0), sample };
   }
