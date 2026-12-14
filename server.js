@@ -36,6 +36,11 @@ const instrumentByToken = new Map();
 let smartApi = null;
 let marketSocket = null;
 let loginPromise = null;
+let reconnectTimer = null;
+let reconnectAttempts = 0;
+let activeSocketGeneration = 0;
+const indexPreviousCloseByToken = new Map();
+const indexCloseLoadInFlight = new Set();
 const paperPositions = [];
 let paperTradeSeq = 1;
 let autoPaper = { enabled:false, status:"STOPPED", message:"Auto trading stopped", market:null, optionType:null, lots:1, token:null, avgPrice:null, previousLtp:null, positionId:null };
@@ -48,6 +53,20 @@ function safeError(err) {
   return String(err && (err.message || err) || "Unknown error")
     .replace(/(jwtToken|refreshToken|feedToken|password|totp|api[_-]?key)[^,\s]*/ig, "$1=[redacted]")
     .slice(0, 240);
+}
+function scheduleReconnect(reason) {
+  if (!envReady() || reconnectTimer) return;
+  reconnectAttempts += 1;
+  const delay = Math.min(60000, 3000 * Math.pow(2, Math.min(reconnectAttempts - 1, 4)));
+  state.websocket = "reconnecting";
+  state.feed = "reconnecting";
+  state.liveData = false;
+  if (reason) state.lastError = safeError(reason);
+  console.warn("Angel One reconnect scheduled in", delay, "ms; attempt", reconnectAttempts);
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    connectAngelOne().catch(err => console.error("Angel One reconnect failed:", safeError(err)));
+  }, delay);
 }
 async function connectAngelOne() {
   if (loginPromise) return loginPromise;
@@ -73,30 +92,56 @@ async function connectAngelOne() {
     } catch (_) {
       state.profile = { clientcode: clientCode };
     }
-    marketSocket = new WebSocketV2({
+    const socketGeneration = ++activeSocketGeneration;
+    const socket = new WebSocketV2({
       jwttoken: session.data.jwtToken,
       apikey: apiKey,
       clientcode: clientCode,
       feedtype: session.data.feedToken
     });
-    marketSocket.on("tick", (tick) => handleTick(tick));
-    marketSocket.customError();
-    marketSocket.on("close", () => {
+    marketSocket = socket;
+    socket.on("tick", (tick) => {
+      if (socketGeneration === activeSocketGeneration) handleTick(tick);
+    });
+    socket.on("error", (err) => {
+      if (socketGeneration !== activeSocketGeneration) return;
+      state.lastError = safeError(err);
+      state.liveData = false;
+      scheduleReconnect(err);
+    });
+    socket.customError();
+    socket.on("close", () => {
+      if (socketGeneration !== activeSocketGeneration) return;
       state.websocket = "disconnected";
       state.feed = "disconnected";
       state.liveData = false;
+      scheduleReconnect("WebSocket closed");
     });
-    await marketSocket.connect();
+    await socket.connect();
+    if (socketGeneration !== activeSocketGeneration) return false;
+    reconnectAttempts = 0;
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    subscribed.clear();
+    indexOptionsInitialized.clear();
+    mcxOptionsInitialized.clear();
+    tickByToken.clear();
+    state.subscribedTokens = 0;
+    state.optionContracts = 0;
     state.websocket = "connected";
     state.feed = "connected_subscribing_indices";
     await loadInstrumentMaster();
     subscribeIndexSpots();
     subscribeIndexFutures();
     subscribeMcxFutures();
+    for (const index of INDEXES) loadIndexPreviousClose(index).catch(err => console.warn(index.name, "previous close load failed:", safeError(err)));
     return true;
   })().catch((err) => {
     state.login = "failed";
+    state.websocket = "disconnected";
+    state.feed = "reconnecting";
+    state.liveData = false;
     state.lastError = safeError(err);
+    scheduleReconnect(err);
     throw err;
   }).finally(() => { loginPromise = null; });
   return loginPromise;
@@ -143,6 +188,39 @@ function subscribeIndexFutures() {
     console.log(index.name, "future subscribed:", chosen.symbol, "token:", chosen.token);
   }
 }
+async function loadIndexPreviousClose(index) {
+  const token = String(index.token);
+  if (!smartApi || indexPreviousCloseByToken.has(token) || indexCloseLoadInFlight.has(token)) return;
+  indexCloseLoadInFlight.add(token);
+  try {
+    const istNow = new Date(Date.now() + 330 * 60000);
+    const todayStart = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - 330 * 60000);
+    const from = new Date(todayStart.getTime() - 10 * 86400000);
+    const exchange = index.name === "SENSEX" ? "BSE" : "NSE";
+    const response = await smartApi.getCandleData({
+      exchange, symboltoken: token, interval: "ONE_DAY",
+      fromdate: istDateTime(from), todate: istDateTime(new Date())
+    });
+    const candles = response && response.status === true && Array.isArray(response.data) ? response.data : [];
+    const valid = candles.filter(c => Array.isArray(c) && c.length >= 5 &&
+      Number.isFinite(Number(c[4])) && Number(c[4]) > 0 &&
+      Number.isFinite(Date.parse(c[0])) && Date.parse(c[0]) < todayStart.getTime())
+      .sort((a,b) => Date.parse(b[0]) - Date.parse(a[0]));
+    if (!valid.length) throw new Error((response && response.message) || "No previous daily index candle returned");
+    const previousClose = Number(valid[0][4]);
+    indexPreviousCloseByToken.set(token, previousClose);
+    const market = state.markets[index.name] || {};
+    if (Number(market.ltp) > 0) {
+      const change = Number(market.ltp) - previousClose;
+      state.markets[index.name] = { ...market, previousClose, change, changePercent: change / previousClose * 100 };
+    }
+    console.log(index.name, "previous close loaded:", previousClose, "from", valid[0][0]);
+  } catch (err) {
+    console.warn(index.name, "previous close unavailable:", safeError(err));
+  } finally {
+    indexCloseLoadInFlight.delete(token);
+  }
+}
 function handleTick(tick) {
   state.tickCount += 1;
   state.lastTickAt = new Date().toISOString();
@@ -184,7 +262,7 @@ function handleTick(tick) {
     const raw = Number(tick.last_traded_price || 0);
     const ltp = raw / 100;
     const closeRaw = Number(tick.closed_price ?? tick.close_price ?? tick.close ?? tick.prev_close ?? 0);
-    const previousClose = closeRaw > 0 ? closeRaw / 100 : null;
+    const previousClose = closeRaw > 0 ? closeRaw / 100 : indexPreviousCloseByToken.get(token) || null;
     const change = previousClose !== null ? ltp - previousClose : null;
     const changePercent = previousClose ? (change / previousClose) * 100 : null;
     const oldMarket = state.markets[index.name] || {};
@@ -528,10 +606,14 @@ function optionTickDiagnostics() {
   return result;
 }
 function publicStatus() {
+  const lastTickMs = state.lastTickAt ? Date.parse(state.lastTickAt) : 0;
+  const tickAgeSeconds = lastTickMs ? Math.max(0, Math.round((Date.now() - lastTickMs) / 1000)) : null;
+  const feedFresh = tickAgeSeconds !== null && tickAgeSeconds <= 15 && state.websocket === "connected";
   return {
     app: "RAJTrader", server: state.server, broker: state.broker,
     credentialsConfigured: envReady(), login: state.login,
-    websocket: state.websocket, feed: state.feed, liveData: state.liveData,
+    websocket: state.websocket, feed: feedFresh ? "LIVE" : (state.websocket === "connected" ? "STALE" : state.feed),
+    liveData: feedFresh, feedFresh, tickAgeSeconds, reconnectAttempts,
     tickCount: state.tickCount, lastTickAt: state.lastTickAt,
     profile: state.profile, lastError: state.lastError,
     instrumentMaster: state.instrumentMaster, subscribedTokens: state.subscribedTokens,
@@ -680,6 +762,15 @@ const server = http.createServer(async (req, res) => {
     res.end(data);
   });
 });
+setInterval(() => {
+  const lastTickMs = state.lastTickAt ? Date.parse(state.lastTickAt) : 0;
+  const age = lastTickMs ? Date.now() - lastTickMs : Infinity;
+  if (age > 15000 && state.websocket === "connected") {
+    state.liveData = false;
+    state.feed = "stale_no_recent_ticks";
+  }
+}, 5000);
+
 server.listen(PORT, "0.0.0.0", () => {
   console.log("RAJTrader server listening on port " + PORT);
   if (envReady()) {
