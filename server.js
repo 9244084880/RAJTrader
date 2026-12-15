@@ -65,7 +65,7 @@ function scheduleReconnect(reason) {
   state.feed = "reconnecting";
   state.liveData = false;
   if (reason) state.lastError = safeError(reason);
-  console.warn("Angel One reconnect scheduled in", delay, "ms; attempt", reconnectAttempts);
+  console.warn("Angel One reconnect scheduled in", delay, "ms; attempt", reconnectAttempts, "reason:", state.lastError || "unspecified");
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
     connectAngelOne().catch(err => console.error("Angel One reconnect failed:", safeError(err)));
@@ -108,21 +108,30 @@ async function connectAngelOne() {
     });
     socket.on("error", (err) => {
       if (socketGeneration !== activeSocketGeneration) return;
-      state.lastError = safeError(err);
-      state.liveData = false;
-      scheduleReconnect(err);
-    });
-    socket.customError();
-    socket.on("close", () => {
-      if (socketGeneration !== activeSocketGeneration) return;
+      const reason = safeError(err);
+      console.error("Angel One WebSocket error:", reason);
+      activeSocketGeneration += 1;
       state.websocket = "disconnected";
       state.feed = "disconnected";
       state.liveData = false;
-      scheduleReconnect("WebSocket closed");
+      state.lastError = reason;
+      try { if (typeof socket.close === "function") socket.close(); } catch (_) {}
+      scheduleReconnect(reason);
+    });
+    socket.customError();
+    socket.on("close", (code, reason) => {
+      if (socketGeneration !== activeSocketGeneration) return;
+      activeSocketGeneration += 1;
+      const detail = "WebSocket closed" + (code ? " (code " + code + ")" : "") + (reason ? ": " + safeError(reason) : "");
+      console.warn("Angel One", detail);
+      state.websocket = "disconnected";
+      state.feed = "disconnected";
+      state.liveData = false;
+      state.lastError = detail;
+      scheduleReconnect(detail);
     });
     await socket.connect();
     if (socketGeneration !== activeSocketGeneration) return false;
-    reconnectAttempts = 0;
     if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
     subscribed.clear();
     indexOptionsInitialized.clear();
@@ -228,6 +237,7 @@ function handleTick(tick) {
   state.tickCount += 1;
   state.lastTickAt = new Date().toISOString();
   state.liveData = true;
+  reconnectAttempts = 0;
   state.lastError = null;
   const token = String(tick && tick.token || "").replace(/"/g, "");
   if (token) {
