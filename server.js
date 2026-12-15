@@ -9,7 +9,7 @@ const PUBLIC_DIR = path.join(__dirname, "public");
 const state = {
   server: "online", broker: "Angel One", login: "not_started",
   websocket: "disconnected", feed: "not_subscribed", liveData: false,
-  lastTickAt: null, tickCount: 0, lastError: null, profile: null,
+  lastTickAt: null, socketConnectedAt: null, tickCount: 0, lastError: null, profile: null,
   lastSpotTickAt: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].map(name => [name, null])),
   lastFutureTickAt: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].map(name => [name, null])),
   lastOptionTickAt: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].map(name => [name, null])),
@@ -140,6 +140,7 @@ async function connectAngelOne() {
     state.subscribedTokens = 0;
     state.optionContracts = 0;
     state.websocket = "connected";
+    state.socketConnectedAt = new Date().toISOString();
     state.feed = "connected_subscribing_indices";
     await loadInstrumentMaster();
     subscribeIndexSpots();
@@ -644,7 +645,7 @@ function publicStatus() {
     credentialsConfigured: envReady(), login: state.login,
     websocket: state.websocket, feed: feedFresh ? "LIVE" : (state.websocket === "connected" ? "STALE" : state.feed),
     liveData: feedFresh, feedFresh, tickAgeSeconds, reconnectAttempts,
-    tickCount: state.tickCount, lastTickAt: state.lastTickAt, marketFreshness,
+    tickCount: state.tickCount, lastTickAt: state.lastTickAt, socketConnectedAt: state.socketConnectedAt, marketFreshness,
     lastSpotTickAt: state.lastSpotTickAt, lastFutureTickAt: state.lastFutureTickAt, lastOptionTickAt: state.lastOptionTickAt,
     profile: state.profile, lastError: state.lastError,
     instrumentMaster: state.instrumentMaster, subscribedTokens: state.subscribedTokens,
@@ -795,7 +796,9 @@ const server = http.createServer(async (req, res) => {
 });
 setInterval(() => {
   const lastTickMs = state.lastTickAt ? Date.parse(state.lastTickAt) : 0;
-  const age = lastTickMs ? Date.now() - lastTickMs : Infinity;
+  const connectedMs = state.socketConnectedAt ? Date.parse(state.socketConnectedAt) : 0;
+  const referenceMs = lastTickMs || connectedMs;
+  const age = referenceMs ? Date.now() - referenceMs : 0;
   if (age > 15000 && state.websocket === "connected") {
     state.liveData = false;
     state.feed = "stale_no_recent_ticks";
