@@ -96,6 +96,11 @@ async function connectAngelOne() {
       state.profile = { clientcode: clientCode };
     }
     const socketGeneration = ++activeSocketGeneration;
+    state.lastTickAt = null;
+    state.socketConnectedAt = null;
+    state.lastSpotTickAt = Object.fromEntries(Object.keys(state.markets).map(name => [name, null]));
+    state.lastFutureTickAt = Object.fromEntries(Object.keys(state.markets).map(name => [name, null]));
+    state.lastOptionTickAt = Object.fromEntries(Object.keys(state.markets).map(name => [name, null]));
     const socket = new WebSocketV2({
       jwttoken: session.data.jwtToken,
       apikey: apiKey,
@@ -143,13 +148,17 @@ async function connectAngelOne() {
     state.socketConnectedAt = new Date().toISOString();
     state.feed = "connected_subscribing_indices";
     await loadInstrumentMaster();
+    if (socketGeneration !== activeSocketGeneration || marketSocket !== socket || state.websocket !== "connected") {
+      console.warn("Skipping subscriptions for superseded WebSocket generation", socketGeneration);
+      return false;
+    }
     subscribeIndexSpots();
     subscribeIndexFutures();
     subscribeMcxFutures();
     for (const index of INDEXES) loadIndexPreviousClose(index).catch(err => console.warn(index.name, "previous close load failed:", safeError(err)));
     return true;
   })().catch((err) => {
-    state.login = "failed";
+    if (state.login !== "authenticated") state.login = "failed";
     state.websocket = "disconnected";
     state.feed = "reconnecting";
     state.liveData = false;
@@ -175,14 +184,21 @@ async function loadInstrumentMaster() {
   }
 }
 function sendSubscription(exchangeType, mode, tokens) {
+  const socket = marketSocket;
+  if (!socket || state.websocket !== "connected") {
+    console.warn("Subscription skipped: market WebSocket is not connected", exchangeType);
+    return false;
+  }
   const fresh = tokens.filter((token) => !subscribed.has(exchangeType + ":" + token));
   if (!fresh.length) return;
   for (let i = 0; i < fresh.length; i += 50) {
     const batch = fresh.slice(i, i + 50);
-    marketSocket.fetchData({ correlationID: "RAJ" + Date.now(), action: 1, mode, exchangeType, tokens: batch });
+    if (socket !== marketSocket || state.websocket !== "connected") return false;
+    socket.fetchData({ correlationID: "RAJ" + Date.now(), action: 1, mode, exchangeType, tokens: batch });
     batch.forEach((token) => subscribed.add(exchangeType + ":" + token));
   }
   state.subscribedTokens = subscribed.size;
+  return true;
 }
 function subscribeIndexSpots() {
   for (const index of INDEXES) sendSubscription(index.exchangeType, 2, [index.token]);
@@ -795,14 +811,21 @@ const server = http.createServer(async (req, res) => {
   });
 });
 setInterval(() => {
+  const ist = new Date(Date.now() + 330 * 60000);
+  const day = ist.getUTCDay();
+  const minuteOfDay = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  const weekday = day >= 1 && day <= 5;
+  const indexSession = weekday && minuteOfDay >= 555 && minuteOfDay <= 930;
+  const mcxSession = weekday && minuteOfDay >= 540 && minuteOfDay <= 1410;
+  if (!indexSession && !mcxSession) return;
   const lastTickMs = state.lastTickAt ? Date.parse(state.lastTickAt) : 0;
   const connectedMs = state.socketConnectedAt ? Date.parse(state.socketConnectedAt) : 0;
   const referenceMs = lastTickMs || connectedMs;
   const age = referenceMs ? Date.now() - referenceMs : 0;
-  if (age > 15000 && state.websocket === "connected") {
+  if (age > 60000 && state.websocket === "connected") {
     state.liveData = false;
     state.feed = "stale_no_recent_ticks";
-    const reason = "No broker ticks for " + Math.round(age / 1000) + " seconds";
+    const reason = "No broker ticks during market session for " + Math.round(age / 1000) + " seconds";
     const staleSocket = marketSocket;
     activeSocketGeneration += 1;
     marketSocket = null;
