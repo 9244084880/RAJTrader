@@ -10,6 +10,9 @@ const state = {
   server: "online", broker: "Angel One", login: "not_started",
   websocket: "disconnected", feed: "not_subscribed", liveData: false,
   lastTickAt: null, tickCount: 0, lastError: null, profile: null,
+  lastSpotTickAt: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].map(name => [name, null])),
+  lastFutureTickAt: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].map(name => [name, null])),
+  lastOptionTickAt: Object.fromEntries(["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].map(name => [name, null])),
   instrumentMaster: "not_loaded", subscribedTokens: 0, optionContracts: 0,
   markets: { NIFTY: null, BANKNIFTY: null, SENSEX: null, CRUDEOILM: null, NATURALGASMINI: null },
   futures: { NIFTY:null, BANKNIFTY:null, SENSEX:null, CRUDEOILM:null, NATURALGASMINI:null },
@@ -238,6 +241,7 @@ function handleTick(tick) {
       const isMcxFuture = instrument.exch_seg === "MCX" && instrument.instrumenttype === "FUTCOM";
       if (isIndexFuture || isMcxFuture) {
         const futureName = indexFutureName || normalizeMcxName(instrument.name, instrument.symbol);
+        if (futureName) state.lastFutureTickAt[futureName] = state.lastTickAt;
         const rawLtp = Number(tick.last_traded_price ?? tick.lastTradedPrice ?? 0);
         const rawAvg = Number(tick.average_traded_price ?? tick.avg_traded_price ?? tick.averageTradedPrice ?? tick.avg_price ?? 0);
         state.futures[futureName] = { ltp: rawLtp > 0 ? rawLtp / 100 : null, avgPrice: rawAvg > 0 ? rawAvg / 100 : null, expiry: instrument.expiry || null, symbol: instrument.symbol || null, exchangeTimestamp: tick.exchange_timestamp || null };
@@ -246,6 +250,7 @@ function handleTick(tick) {
     if (instrument && instrument.exch_seg === "MCX") {
       const name = normalizeMcxName(instrument.name, instrument.symbol);
       if (name && instrument.instrumenttype === "FUTCOM") {
+        state.lastSpotTickAt[name] = state.lastTickAt;
         const raw = Number(tick.last_traded_price || 0), ltp = raw / 100;
         const closeRaw = Number(tick.closed_price ?? tick.close_price ?? tick.close ?? tick.prev_close ?? 0);
         const tickPreviousClose = closeRaw > 0 ? closeRaw / 100 : null;
@@ -259,6 +264,7 @@ function handleTick(tick) {
   }
   for (const index of INDEXES) {
     if (token !== index.token) continue;
+    state.lastSpotTickAt[index.name] = state.lastTickAt;
     const raw = Number(tick.last_traded_price || 0);
     const ltp = raw / 100;
     const closeRaw = Number(tick.closed_price ?? tick.close_price ?? tick.close ?? tick.prev_close ?? 0);
@@ -465,6 +471,7 @@ function updateOptionMetrics(token, tick) {
     delete values[side+"AvgPriceWeighted"]; delete values[side+"AvgWeight"];
   }
   state.optionMetrics[underlying] = values;
+  if (values.liveContracts > 0) state.lastOptionTickAt[underlying] = state.lastTickAt;
 }
 function normalizeMcxName(value, symbol) {
   const name = (String(value || "") + " " + String(symbol || "")).toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -609,12 +616,26 @@ function publicStatus() {
   const lastTickMs = state.lastTickAt ? Date.parse(state.lastTickAt) : 0;
   const tickAgeSeconds = lastTickMs ? Math.max(0, Math.round((Date.now() - lastTickMs) / 1000)) : null;
   const feedFresh = tickAgeSeconds !== null && tickAgeSeconds <= 15 && state.websocket === "connected";
+  const marketFreshness = {};
+  for (const name of Object.keys(state.markets)) {
+    const age = timestamp => timestamp ? Math.max(0, Math.round((Date.now() - Date.parse(timestamp)) / 1000)) : null;
+    const spotAgeSeconds = age(state.lastSpotTickAt[name]);
+    const optionAgeSeconds = age(state.lastOptionTickAt[name]);
+    const futureAgeSeconds = age(state.lastFutureTickAt[name]);
+    marketFreshness[name] = {
+      spotAgeSeconds, optionAgeSeconds, futureAgeSeconds,
+      spotLive: spotAgeSeconds !== null && spotAgeSeconds <= 15 && state.websocket === "connected",
+      optionsLive: optionAgeSeconds !== null && optionAgeSeconds <= 15 && state.websocket === "connected",
+      futuresLive: futureAgeSeconds !== null && futureAgeSeconds <= 15 && state.websocket === "connected"
+    };
+  }
   return {
     app: "RAJTrader", server: state.server, broker: state.broker,
     credentialsConfigured: envReady(), login: state.login,
     websocket: state.websocket, feed: feedFresh ? "LIVE" : (state.websocket === "connected" ? "STALE" : state.feed),
     liveData: feedFresh, feedFresh, tickAgeSeconds, reconnectAttempts,
-    tickCount: state.tickCount, lastTickAt: state.lastTickAt,
+    tickCount: state.tickCount, lastTickAt: state.lastTickAt, marketFreshness,
+    lastSpotTickAt: state.lastSpotTickAt, lastFutureTickAt: state.lastFutureTickAt, lastOptionTickAt: state.lastOptionTickAt,
     profile: state.profile, lastError: state.lastError,
     instrumentMaster: state.instrumentMaster, subscribedTokens: state.subscribedTokens,
     optionContracts: state.optionContracts, markets: state.markets, futures: state.futures,
