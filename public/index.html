@@ -220,12 +220,14 @@ async function rajRefresh(){
   setText("serverState",s.server==="online"?"SERVER ONLINE":"SERVER ISSUE");
   if(!s.credentialsConfigured){setText("connectionTitle","Angel One credentials missing");setText("connectionText","Check the four secrets in Render Environment settings.");}
   else if(s.login==="failed"){setText("connectionTitle","Angel One login failed");setText("connectionText",s.lastError||"Check Render logs.");}
-  else if(s.login==="authenticated"&&s.websocket==="connected"){setText("connectionTitle","Angel One login successful · WebSocket connected");setText("connectionText","Instrument master: "+s.instrumentMaster+" · Subscribed tokens: "+s.subscribedTokens+" · Option contracts: "+s.optionContracts+" · Ticks: "+s.tickCount);}
-  else{setText("connectionTitle","Angel One: "+s.login);setText("connectionText","Waiting for broker authentication.");}
+  else if(s.login==="authenticated"&&s.websocket==="connected"){setText("connectionTitle","Angel One authenticated · WebSocket connected");setText("connectionText","Instrument master: "+s.instrumentMaster+" · Subscribed tokens: "+s.subscribedTokens+" · Option contracts: "+s.optionContracts+" · Ticks: "+s.tickCount);}
+  else if(s.login==="authenticated"){setText("connectionTitle","Angel One authenticated · WebSocket "+s.websocket);setText("connectionText",s.lastError||"Broker login succeeded; waiting for a stable market-data socket.");}
+  else{setText("connectionTitle","Angel One: "+s.login);setText("connectionText",s.lastError||"Waiting for broker authentication.");}
   setText("feedState","Live feed: "+s.feed+(s.tickAgeSeconds!=null?" · last tick "+s.tickAgeSeconds+"s ago":""));
   for(const [name,ids] of Object.entries(marketIds)){
    const m=s.markets&&s.markets[name];
-   if(m&&Number.isFinite(m.ltp)){const el=document.getElementById(ids[0]);if(el)el.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});setText(ids[1],s.feedFresh?"● Live spot tick":(s.websocket==="connected"?"● Feed stale":"● Awaiting broker feed"));previousLtp[name]=m.ltp; const cardKey=name==="BANKNIFTY"?"bank":name==="CRUDEOILM"?"crude":name==="NATURALGASMINI"?"gas":name.toLowerCase();setText(cardKey+"CardExpiry",m.expiry||m.optionsExpiry||"Expiry —");const changeEl=document.getElementById(cardKey+"CardChange");if(changeEl){changeEl.classList.remove("up","down","flat");const effectiveChange=(m.change!==null&&m.change!==undefined&&Number.isFinite(Number(m.change)))?Number(m.change):(m.previousClose>0?Number(m.ltp)-Number(m.previousClose):null);if(effectiveChange!==null&&Number.isFinite(effectiveChange)){const ch=effectiveChange,pct=Number.isFinite(Number(m.changePercent))?Number(m.changePercent):(m.previousClose>0?ch/Number(m.previousClose)*100:0),up=ch>0,down=ch<0;changeEl.classList.add(up?"up":down?"down":"flat");changeEl.textContent=(up?"▲ +":down?"▼ ":"● ")+fmt(ch)+" ("+(pct>0?"+":"")+pct.toFixed(2)+"%)";}else{changeEl.classList.add("flat");changeEl.textContent="Change unavailable";}}
+   const freshness=(s.marketFreshness||{})[name]||{};
+   if(m&&Number.isFinite(m.ltp)){const el=document.getElementById(ids[0]);if(el)el.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});setText(ids[1],freshness.spotLive?(name==="CRUDEOILM"||name==="NATURALGASMINI"?"● Live futures tick":"● Live spot tick"):(freshness.spotAgeSeconds!==null&&freshness.spotAgeSeconds!==undefined?(name==="CRUDEOILM"||name==="NATURALGASMINI"?"● Futures feed stale · ":"● Spot feed stale · ")+freshness.spotAgeSeconds+"s ago":(s.websocket==="connected"?"● Waiting for this market's tick":"● Awaiting broker feed")));previousLtp[name]=m.ltp; const cardKey=name==="BANKNIFTY"?"bank":name==="CRUDEOILM"?"crude":name==="NATURALGASMINI"?"gas":name.toLowerCase();setText(cardKey+"CardExpiry",m.expiry||m.optionsExpiry||"Expiry —");const changeEl=document.getElementById(cardKey+"CardChange");if(changeEl){changeEl.classList.remove("up","down","flat");const effectiveChange=(m.change!==null&&m.change!==undefined&&Number.isFinite(Number(m.change)))?Number(m.change):(m.previousClose>0?Number(m.ltp)-Number(m.previousClose):null);if(effectiveChange!==null&&Number.isFinite(effectiveChange)){const ch=effectiveChange,pct=Number.isFinite(Number(m.changePercent))?Number(m.changePercent):(m.previousClose>0?ch/Number(m.previousClose)*100:0),up=ch>0,down=ch<0;changeEl.classList.add(up?"up":down?"down":"flat");changeEl.textContent=(up?"▲ +":down?"▼ ":"● ")+fmt(ch)+" ("+(pct>0?"+":"")+pct.toFixed(2)+"%)";}else{changeEl.classList.add("flat");changeEl.textContent="Change unavailable";}}
     const key=name==="CRUDEOILM"?"crude":name==="NATURALGASMINI"?"gas":name.toLowerCase(),ticker=document.getElementById("ticker"+name);
     if(ticker){const price=document.getElementById(key+"TickerPrice"),change=document.getElementById(key+"TickerChange"),expiry=document.getElementById(key+"Expiry");
      if(price)price.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -255,7 +257,8 @@ async function rajRefresh(){
   const all=s.optionMetrics||{};
   for(const [name,prefix] of [["NIFTY","nifty"],["BANKNIFTY","bank"],["SENSEX","sensex"],["CRUDEOILM","crude"],["NATURALGASMINI","gas"]]){
    const o=all[name]||{}, live=Number(o.liveContracts||0);
-   if(!live) continue;
+   const freshness=(s.marketFreshness||{})[name]||{};
+   if(!live) { if(freshness.optionAgeSeconds!=null&&!freshness.optionsLive) setText(prefix+"OiChangeRatio","Option feed stale · "+freshness.optionAgeSeconds+"s ago"); continue; }
    setPair(prefix+"Vol",fmt(o.ceVolume),fmt(o.peVolume),o.ceVolume,o.peVolume);
    
    const ratio=o.ceVolume&&o.peVolume?Math.max(o.ceVolume,o.peVolume)/Math.min(o.ceVolume,o.peVolume):null;
@@ -282,7 +285,7 @@ async function rajRefresh(){
      else oiChangeRatioText=ceMagnitude>0?"Equal · 1.00×":"No change yet";
      if(ceReady<Math.ceil(live/2)||peReady<Math.ceil(live/2)) oiChangeRatioText+=" · partial baseline";
    }
-   setText(prefix+"OiChangeRatio",oiChangeRatioText);
+   setText(prefix+"OiChangeRatio",oiChangeRatioText+(freshness.optionsLive?" · live option ticks":(freshness.optionAgeSeconds!=null?" · option feed stale ("+freshness.optionAgeSeconds+"s)":" · waiting for option ticks")));
 
   }
   const selected=document.getElementById("chainMarketSelect")?.value||"NIFTY";
