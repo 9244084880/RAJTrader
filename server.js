@@ -799,7 +799,14 @@ setInterval(() => {
   if (age > 15000 && state.websocket === "connected") {
     state.liveData = false;
     state.feed = "stale_no_recent_ticks";
-    scheduleReconnect("No broker ticks for " + Math.round(age / 1000) + " seconds");
+    const reason = "No broker ticks for " + Math.round(age / 1000) + " seconds";
+    const staleSocket = marketSocket;
+    activeSocketGeneration += 1;
+    marketSocket = null;
+    state.websocket = "disconnected";
+    state.lastError = reason;
+    try { if (staleSocket && typeof staleSocket.close === "function") staleSocket.close(); } catch (_) {}
+    scheduleReconnect(reason);
   }
 }, 5000);
 
