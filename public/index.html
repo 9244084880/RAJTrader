@@ -350,7 +350,8 @@ async function manualRefresh(){
  try{await Promise.all([rajRefresh(),refreshOptionChain()]);}
  finally{if(button){button.disabled=false;button.textContent="↻ Refresh";}}
 }
-document.getElementById("manualRefresh")?.addEventListener("click",manualRefresh);\nloadExpirySelectors();
+document.getElementById("manualRefresh")?.addEventListener("click",manualRefresh);
+loadExpirySelectors();
 async function rajRefresh(){
  try{
   const s=await fetch("/api/status",{cache:"no-store"}).then(r=>r.json());
