@@ -797,8 +797,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === "/api/paper/strikes" && req.method === "GET") {
-    const market=String(url.searchParams.get("market")||"").toUpperCase();
-    const optionType=String(url.searchParams.get("optionType")||"CE").toUpperCase();
+    const requestUrl=new URL(req.url,"http://localhost");
+    const market=String(requestUrl.searchParams.get("market")||"").toUpperCase();
+    const optionType=String(requestUrl.searchParams.get("optionType")||"CE").toUpperCase();
     const metrics=state.optionMetrics[market]||{};
     const marketInfo=state.markets[market]||{};
     const exchange=market==="NIFTY"||market==="BANKNIFTY"?"NFO":market==="SENSEX"?"BFO":"MCX";
