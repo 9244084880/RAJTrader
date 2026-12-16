@@ -349,7 +349,7 @@ function evaluateAutoPaper(token, tick) {
       optionType:autoPaper.optionType, strike:Number(row.strike)/100,
       expiry:row.expiry, action:"BUY", lots, lotSize, quantity:lots*lotSize,
       entryPrice:ltp, entryAt:new Date().toISOString(), token, status:"OPEN",
-      auto:true, stopLoss:ltp-5, target:ltp+10, trailingActive:false,
+      auto:true, stopLoss:ltp-5, target:ltp+Number(autoPaper.targetPoints||10), trailingActive:false,
       highWater:ltp, trailingStop:null
     };
     paperPositions.push(pos);
@@ -828,6 +828,8 @@ const server = http.createServer(async (req, res) => {
         const market=String(input.market||"").toUpperCase();
         const optionType=String(input.optionType||"").toUpperCase();
         const lots=Number(input.lots);
+        const targetPoints=Number(input.targetPoints||10);
+        if (![10,20,30,40].includes(targetPoints)) throw new Error("Target ₹10, ₹20, ₹30 ya ₹40 select karein.");
         if (!["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].includes(market) || !["CE","PE"].includes(optionType) || !Number.isInteger(lots) || lots<1 || lots>20) throw new Error("Market, CE/PE aur 1–20 lots select karein.");
         if (state.websocket!=="connected" || !state.liveData) throw new Error("Live broker ticks available nahi hain.");
         const metrics=state.optionMetrics[market]||{};
@@ -842,7 +844,7 @@ const server = http.createServer(async (req, res) => {
         if (!(ltp>0) || !(avg>0)) throw new Error("Selected ATM option ka live LTP aur AVG P dono chahiye.");
         const existing=paperPositions.find(p=>p.status==="OPEN"&&p.auto);
         if (existing) throw new Error("Pehle existing Auto Paper position close karein.");
-        autoPaper={enabled:true,status:"WAITING_FOR_CROSS",message:"AVG Price ke upar next cross ka wait",market,optionType,lots,strike:Number(input.strike || metrics.atmStrike),token,avgPrice:avg,previousLtp:ltp,positionId:null,armedAt:new Date().toISOString()};
+        autoPaper={enabled:true,status:"WAITING_FOR_CROSS",message:"AVG Price ke upar next cross ka wait",market,optionType,lots,targetPoints,strike:Number(input.strike || metrics.atmStrike),token,avgPrice:avg,previousLtp:ltp,positionId:null,armedAt:new Date().toISOString()};
       }
       res.writeHead(200, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" });
       res.end(JSON.stringify({ ok:true, auto:autoPaper }));
