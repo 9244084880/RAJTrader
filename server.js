@@ -32,6 +32,8 @@ const oiBaselineQueue = [];
 const oiBaselineStats = { requested: 0, loaded: 0, failed: 0, lastError: null, lastLoadedAt: null };
 let oiBaselineWorkerRunning = false;
 const subscribed = new Set();
+const optionSubscriptionsByMarket = new Map();
+const optionSubscriptionMeta = new Map();
 const indexOptionsInitialized = new Set();
 const mcxFuturesByName = new Map();
 const mcxOptionsInitialized = new Set();
@@ -140,6 +142,8 @@ async function connectAngelOne() {
     if (socketGeneration !== activeSocketGeneration) return false;
     if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
     subscribed.clear();
+    optionSubscriptionsByMarket.clear();
+    optionSubscriptionMeta.clear();
     indexOptionsInitialized.clear();
     mcxOptionsInitialized.clear();
     tickByToken.clear();
@@ -199,6 +203,18 @@ function sendSubscription(exchangeType, mode, tokens) {
     batch.forEach((token) => subscribed.add(exchangeType + ":" + token));
   }
   state.subscribedTokens = subscribed.size;
+  return true;
+}
+function sendUnsubscription(exchangeType, mode, tokens) {
+  const socket=marketSocket;
+  const existing=tokens.filter(token=>subscribed.has(exchangeType+":"+token));
+  if(!socket||state.websocket!=="connected"||!existing.length)return false;
+  for(let i=0;i<existing.length;i+=50){
+    const batch=existing.slice(i,i+50);
+    socket.fetchData({correlationID:"RAJUN"+Date.now(),action:0,mode,exchangeType,tokens:batch});
+    batch.forEach(token=>{subscribed.delete(exchangeType+":"+token);tickByToken.delete(String(token));optionTickAtByToken.delete(String(token));});
+  }
+  state.subscribedTokens=subscribed.size;
   return true;
 }
 function subscribeIndexSpots() {
@@ -560,7 +576,7 @@ function subscribeMcxFutures() {
   }
 }
 function subscribeMcxOptions(name, spot) {
-  if (mcxOptionsInitialized.has(name) || !Number.isFinite(spot) || spot <= 0) return;
+  if (!Number.isFinite(spot) || spot <= 0) return;
   const rows = instrumentRows.filter(row => row.exch_seg === "MCX" && normalizeMcxName(row.name, row.symbol) === name && row.instrumenttype === "OPTFUT" && row.expiry && row.symbol && row.token && Number(row.strike) > 0);
   if (!rows.length) { console.warn("No MCX options in instrument master for", name); return; }
   const expiries = [...new Set(rows.map(row => row.expiry))].sort((a,b) => parseExpiry(a)-parseExpiry(b));
@@ -572,10 +588,17 @@ function subscribeMcxOptions(name, spot) {
   const ix = strikes.indexOf(atm), chosen = strikes.slice(Math.max(0,ix-5),ix+6);
   const selected = chain.filter(row => chosen.includes(Number(row.strike)/100) && /CE$|PE$/.test(row.symbol));
   if (!selected.length) return;
+  const atmKey=name+":"+expiry+":"+atm;
+  if(optionSubscriptionMeta.get(name)===atmKey)return;
+  const previous=optionSubscriptionsByMarket.get(name)||[];
+  if(previous.length)sendUnsubscription(5,3,previous);
+  const tokens=selected.map(row=>String(row.token));
+  sendSubscription(5,3,tokens);
+  optionSubscriptionsByMarket.set(name,tokens);
+  optionSubscriptionMeta.set(name,atmKey);
   mcxOptionsInitialized.add(name);
-  sendSubscription(5,3,selected.map(row=>String(row.token)));
   queuePreviousCloseOi(selected);
-  state.optionContracts += selected.length;
+  state.optionContracts=[...optionSubscriptionsByMarket.values()].reduce((n,list)=>n+list.length,0);
   if (state.markets[name]) state.markets[name].optionsExpiry = expiry;
   console.log(name,"MCX options subscribed:",selected.length,"expiry:",expiry,"ATM:",atm);
 }
@@ -586,7 +609,6 @@ function parseExpiry(value) {
   return new Date(Number(match[3]), months[match[2].toUpperCase()], Number(match[1]));
 }
 function subscribeIndexOptions(index, spot) {
-  if (indexOptionsInitialized.has(index.name)) return;
   if (!instrumentRows.length || !Number.isFinite(spot) || spot <= 0) return;
   const expiryRows = instrumentRows.filter((row) =>
     row.exch_seg === (index.optionExchange === 2 ? "NFO" : "BFO") &&
@@ -606,14 +628,21 @@ function subscribeIndexOptions(index, spot) {
   const chosen = strikes.slice(Math.max(0, strikes.indexOf(atm)-5), strikes.indexOf(atm)+6);
   const selected = chain.filter((row) => chosen.includes(Number(row.strike)/100) && /CE$|PE$/.test(row.symbol));
   if (selected.length) {
+    const atmKey=index.name+":"+expiry+":"+atm;
+    if(optionSubscriptionMeta.get(index.name)===atmKey)return;
+    const previous=optionSubscriptionsByMarket.get(index.name)||[];
+    if(previous.length)sendUnsubscription(index.optionExchange,3,previous);
     const expiryDate = parseExpiry(expiry);
     const today = new Date(); today.setHours(0,0,0,0);
     const expiryLabel = expiryDate.toDateString() === today.toDateString() ? "Expiry Today" : "Expiry " + expiryDate.toLocaleDateString("en-IN", { weekday: "short" });
     if (state.markets[index.name]) { state.markets[index.name].expiry = expiryLabel; state.markets[index.name].optionsExpiry = expiry; }
     indexOptionsInitialized.add(index.name);
-    sendSubscription(index.optionExchange, 3, selected.map((row) => String(row.token)));
+    const tokens=selected.map(row=>String(row.token));
+    sendSubscription(index.optionExchange,3,tokens);
+    optionSubscriptionsByMarket.set(index.name,tokens);
+    optionSubscriptionMeta.set(index.name,atmKey);
     queuePreviousCloseOi(selected);
-    state.optionContracts = subscribed.size - INDEXES.length;
+    state.optionContracts=[...optionSubscriptionsByMarket.values()].reduce((n,list)=>n+list.length,0);
     console.log(index.name, "options subscribed:", selected.length, "expiry:", expiry, "ATM:", atm);
   }
 }
