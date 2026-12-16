@@ -280,8 +280,9 @@ async function rajRefresh(){
      if(cePrevReady<Math.ceil(live/2)||pePrevReady<Math.ceil(live/2))prevRatio+=" · partial baseline";
    }
    setText(prefix+"PrevOiRatio",prevRatio);
-   setPair(prefix+"Oi",fmt(o.ceOI),fmt(o.peOI),o.ceOI,o.peOI);
-   setText(prefix+"OiRatio",ratioText(o.ceOI,o.peOI));
+   const ceOiQuotes=Number(o.ceOiQuoteCount||0),peOiQuotes=Number(o.peOiQuoteCount||0);
+   setPair(prefix+"Oi",ceOiQuotes?fmt(o.ceOI):"DATA UNAVAILABLE",peOiQuotes?fmt(o.peOI):"DATA UNAVAILABLE",o.ceOI,o.peOI);
+   setText(prefix+"OiRatio",ceOiQuotes>0&&peOiQuotes>0?ratioText(o.ceOI,o.peOI):"Live OI field unavailable · checking broker feed");
    const ceReady=Number(o.ceOiBaselineCount||0), peReady=Number(o.peOiBaselineCount||0);
    setPair(prefix+"OiChange",ceReady?fmt(o.ceChangeOI):"—",peReady?fmt(o.peChangeOI):"—",o.ceChangeOI,o.peChangeOI,"sign");
    let oiChangeRatioText="Waiting for previous-session OI baseline";
@@ -293,8 +294,8 @@ async function rajRefresh(){
      if(ceReady<Math.ceil(live/2)||peReady<Math.ceil(live/2)) oiChangeRatioText+=" · partial baseline";
    }
    setText(prefix+"OiChangeRatio",oiChangeRatioText+(freshness.optionsLive?" · live option ticks":(s.websocket!=="connected"?" · WebSocket "+s.websocket+(freshness.optionAgeSeconds!=null?" · last option tick "+freshness.optionAgeSeconds+"s ago":""):(freshness.optionAgeSeconds!=null?" · option feed stale ("+freshness.optionAgeSeconds+"s)":" · waiting for option ticks"))));
-   const fresh=Number(o.ceFreshContracts||0)+Number(o.peFreshContracts||0),vol=Number(o.volumeCoverage||0),oiCount=Number(o.oiCoverage||0),total=Number(o.totalSubscribedContracts||0);
-   setText(prefix+"Coverage","ATM ±5 subscribed contracts: "+total+" · fresh ticks ≤15s: "+fresh+"/"+total+" · volume fields: "+vol+"/"+total+" · OI + previous-close matched: "+oiCount+"/"+total);
+   const fresh=Number(o.ceFreshContracts||0)+Number(o.peFreshContracts||0),vol=Number(o.volumeCoverage||0),oiCount=Number(o.oiCoverage||0),oiQuotes=ceOiQuotes+peOiQuotes,total=Number(o.totalSubscribedContracts||0);
+   setText(prefix+"Coverage","ATM ±5 subscribed contracts: "+total+" · fresh ticks ≤15s: "+fresh+"/"+total+" · volume fields: "+vol+"/"+total+" · live OI fields: "+oiQuotes+"/"+total+" · OI + previous-close matched: "+oiCount+"/"+total);
 
   }
   const selected=document.getElementById("chainMarketSelect")?.value||"NIFTY";
