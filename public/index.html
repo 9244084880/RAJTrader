@@ -301,10 +301,10 @@
       <label>Market<select id="paperMarket"><option value="NIFTY">NIFTY</option><option value="BANKNIFTY">BANKNIFTY</option><option value="SENSEX">SENSEX</option><option value="CRUDEOILM">CRUDEOIL MINI</option><option value="NATURALGASMINI">NATURALGAS MINI</option></select></label>
       <label>Option<select id="paperOption"><option value="CE">CE CALL</option><option value="PE">PE PUT</option></select></label>
       <label>Strike Price<select id="paperStrike"><option value="">Loading strikes…</option></select></label>
-      <label>Lots<input id="paperLots" type="number" min="1" max="20" step="1" value="1"></label>
+      <label>Lots<input id="paperLots" type="number" min="1" max="20" step="1" value="1"></label><label>Auto Target<select id="paperAutoTarget"><option value="10">₹10</option><option value="20">₹20</option><option value="30">₹30</option><option value="40">₹40</option></select></label>
     </div>
     <div class="paper-actions"><button id="paperBuy" class="paper-buy">BUY</button><button id="paperSell" class="paper-sell">SELL</button></div>
-    <div class="paper-auto-controls"><button id="paperAuto" class="paper-buy">START AUTO BUY / SELL</button><div id="paperAutoStatus" class="paper-message">Auto strategy: AVG crossover · SL ₹5 · Target ₹10 · Trail ₹1 after target</div></div>
+    <div class="paper-auto-controls"><button id="paperAuto" class="paper-buy">START AUTO BUY / SELL</button><div id="paperAutoStatus" class="paper-message">Auto strategy: AVG crossover · SL ₹5 · Target selected · Trail ₹1 after target</div></div>
     <div id="paperMessage" class="paper-message">Live option quote aane par paper trade available hoga.</div>
     <div class="paper-summary" aria-live="polite">
       <div class="paper-summary-title">TOTAL PROFIT / LOSS</div>
@@ -536,9 +536,9 @@ async function toggleAuto(){
  const button=document.getElementById("paperAuto");button.disabled=true;
  try{
   const enabled=button.dataset.enabled!=="true";
-  const payload=enabled?{enabled:true,market:document.getElementById("paperMarket").value,optionType:document.getElementById("paperOption").value,lots:Number(document.getElementById("paperLots").value),strike:Number(document.getElementById("paperStrike").value)}:{enabled:false};
+  const payload=enabled?{enabled:true,market:document.getElementById("paperMarket").value,optionType:document.getElementById("paperOption").value,lots:Number(document.getElementById("paperLots").value),strike:Number(document.getElementById("paperStrike").value),targetPoints:Number(document.getElementById("paperAutoTarget").value)}:{enabled:false};
   const result=await paperRequest("/api/paper/auto",payload);
-  document.getElementById("paperAutoStatus").textContent=result.auto.message+" · SL ₹5 · Target ₹10 · Trail ₹1";
+  document.getElementById("paperAutoStatus").textContent=result.auto.message+" · SL ₹5 · Target ₹"+(result.auto.targetPoints||10)+" · Trail ₹1";
   await refreshPaper();
  }catch(e){document.getElementById("paperAutoStatus").textContent=e.message;}
  finally{button.disabled=false;}
@@ -567,7 +567,7 @@ async function refreshPaper(){
   autoButton.dataset.enabled=auto.enabled?"true":"false";
   autoButton.textContent=auto.enabled?"STOP AUTO BUY / SELL":"START AUTO BUY / SELL";
   autoButton.className=auto.enabled?"paper-sell":"paper-buy";
-  document.getElementById("paperAutoStatus").textContent=(auto.message||"Auto trading stopped")+" · SL ₹5 · Target ₹10 · Trail ₹1";
+  document.getElementById("paperAutoStatus").textContent=(auto.message||"Auto trading stopped")+" · SL ₹5 · Target ₹"+(auto.targetPoints||10)+" · Trail ₹1";
   const open=document.getElementById("paperOpen"),closed=document.getElementById("paperClosed");
   open.innerHTML=data.open.length?data.open.map(p=>'<div class="paper-trade"><strong>'+p.market+' · '+p.symbol+' · '+p.action+'</strong><span>Entry '+money(p.entryPrice)+' · LTP '+(p.ltp?money(p.ltp):"—")+' · Qty '+p.quantity+'</span><span class="'+(p.pnl>=0?"pnl-pos":"pnl-neg")+'">Unrealized P&L: '+(p.pnl===null?"—":money(p.pnl))+'</span><button class="paper-exit" data-paper-exit="'+p.id+'">EXIT POSITION</button></div>').join(""):"No open paper positions";
   closed.innerHTML=data.closed.length?data.closed.map(p=>'<div class="paper-trade"><strong>'+p.market+' · '+p.symbol+' · '+p.action+'</strong><span>Entry '+money(p.entryPrice)+' → Exit '+money(p.exitPrice)+' · Qty '+p.quantity+'</span><span class="'+(p.pnl>=0?"pnl-pos":"pnl-neg")+'">Realized P&L: '+money(p.pnl)+'</span></div>').join(""):"No closed trades";
