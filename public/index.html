@@ -8,7 +8,7 @@
   <style>
     :root{color-scheme:dark;--bg:#08111f;--panel:#111d2e;--line:#26364d;--muted:#91a2b9;--text:#edf4ff;--blue:#4da3ff;--green:#27c58b;--red:#ff6b78}
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% -10%,#17365a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-    main{max-width:900px;margin:auto;padding:22px 16px 44px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:24px;font-weight:800;letter-spacing:.4px}.brand span{color:var(--blue)}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--muted);font-size:12px}
+    main{max-width:900px;margin:auto;padding:22px 16px 44px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top-actions{display:flex;align-items:center;gap:8px}.brand{font-size:24px;font-weight:800;letter-spacing:.4px}.brand span{color:var(--blue)}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--muted);font-size:12px}.refresh-btn{border:1px solid #287cbd;background:#12365a;color:#dceeff;border-radius:24px;padding:8px 13px;font:600 13px system-ui;white-space:nowrap;cursor:pointer}.refresh-btn:disabled{opacity:.65;cursor:wait}.refresh-btn:focus-visible{outline:2px solid var(--blue);outline-offset:3px}@media(max-width:420px){.top-actions{gap:5px}.refresh-btn{padding:7px 9px;font-size:12px}.pill{padding:6px 8px;font-size:11px}}
     h1{font-size:26px;margin:28px 0 6px}.sub{color:var(--muted);margin:0 0 20px}.notice{background:#17283d;border:1px solid #315174;border-radius:14px;padding:14px 15px;margin:18px 0}.notice strong{display:block;margin-bottom:5px}.notice p{color:#b6c7dc;margin:0;font-size:13px;line-height:1.5}
     .section{display:flex;justify-content:space-between;align-items:center;margin:25px 0 12px}.section h2{font-size:17px;margin:0}.section small{color:var(--muted)}
     .markets{display:grid;grid-template-columns:1fr;gap:12px}.market{background:linear-gradient(145deg,#14243a,#101a2a);border:1px solid var(--line);border-radius:15px;padding:15px;min-height:125px}.market h3{margin:0 0 14px;font-size:17px}.card-analysis{border-top:1px solid #ffffff22;margin-top:14px;padding-top:4px}.card-analysis label{display:block;color:#c4d5ed;font-size:12px;margin-top:11px}.card-analysis b{display:block;font-size:17px;margin-top:4px;overflow-wrap:anywhere}.card-analysis .ratio{font-size:13px;color:#ffd166;margin-top:3px}.status{font-size:12px;color:#ffc66d}.value{font-size:20px;font-weight:700;color:#9aabc1}.hint{font-size:11px;color:var(--muted);margin-top:7px}
@@ -129,7 +129,7 @@
 </head>
 <body>
 <main>
-  <div class="top"><div class="brand">RAJ<span>Trader</span></div><div class="pill" id="serverState">Checking server…</div></div>
+  <div class="top"><div class="brand">RAJ<span>Trader</span></div><div class="top-actions"><div class="pill" id="serverState">Checking server…</div><button class="refresh-btn" id="manualRefresh" type="button" aria-label="Refresh market data">↻ Refresh</button></div></div>
   <h1>Market Pulse</h1>
   <p class="sub">Indian markets · Angel One connection</p>
   <div class="notice">
@@ -221,6 +221,14 @@ const fmt=n=>Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
 function setText(id,value){const el=document.getElementById(id);if(el)el.textContent=value;}
 function setPair(id,a,b,rawA,rawB,mode="higher"){const el=document.getElementById(id);if(!el)return;const ce=el.querySelector(".ce-box b"),pe=el.querySelector(".pe-box b");if(ce)ce.textContent=a;if(pe)pe.textContent=b;if(!ce||!pe)return;ce.classList.remove("is-higher","is-lower","is-positive","is-negative");pe.classList.remove("is-higher","is-lower","is-positive","is-negative");const x=Number(rawA),y=Number(rawB);if(!Number.isFinite(x)||!Number.isFinite(y))return;if(mode==="sign"){if(x>0)ce.classList.add("is-positive");else if(x<0)ce.classList.add("is-negative");if(y>0)pe.classList.add("is-positive");else if(y<0)pe.classList.add("is-negative");}else{const ax=mode==="magnitude"?Math.abs(x):x,ay=mode==="magnitude"?Math.abs(y):y;if(ax>ay){ce.classList.add("is-higher");pe.classList.add("is-lower");}else if(ay>ax){pe.classList.add("is-higher");ce.classList.add("is-lower");}}}
 const previousLtp={};
+async function manualRefresh(){
+ const button=document.getElementById("manualRefresh");
+ if(button?.disabled)return;
+ if(button){button.disabled=true;button.textContent="↻ Refreshing…";}
+ try{await Promise.all([rajRefresh(),refreshOptionChain()]);}
+ finally{if(button){button.disabled=false;button.textContent="↻ Refresh";}}
+}
+document.getElementById("manualRefresh")?.addEventListener("click",manualRefresh);
 async function rajRefresh(){
  try{
   const s=await fetch("/api/status",{cache:"no-store"}).then(r=>r.json());
