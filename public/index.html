@@ -125,6 +125,59 @@
 .paper-message{font-size:12px;color:#ffd166;min-height:20px;margin:8px 0 15px}.paper-panel h3{font-size:14px;margin:16px 0 8px}
 .paper-list{display:grid;gap:8px}.paper-trade{padding:11px;border:1px solid #40536d;border-radius:9px;background:#091626;font-size:12px;display:grid;gap:5px}.paper-trade strong{color:#fff}.paper-trade .pnl-pos{color:#22d68a}.paper-trade .pnl-neg{color:#ff7187}
 @media(min-width:600px){.paper-form{grid-template-columns:repeat(3,1fr)}}
+
+/* Mobile overflow fix: keep ATM CE/PE values inside their cards */
+.chain-selector-section,
+.chain-selector-section .chain-preview,
+.chain-table,
+.chain-side,
+.chain-side .chain-pair,
+.chain-side .chain-cell {
+  min-width: 0;
+  max-width: 100%;
+}
+.chain-table {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.chain-side .chain-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.chain-side .chain-cell {
+  min-width: 0;
+  overflow: hidden;
+}
+.chain-side .chain-cell span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: clamp(9px, 2.7vw, 11px);
+  letter-spacing: 0;
+}
+.chain-side .chain-cell b {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: clamp(12px, 3.4vw, 19px);
+}
+.option-chain-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.option-chain {
+  min-width: 930px;
+}
+@media (max-width: 420px) {
+  .chain-table { gap: 7px; }
+  .chain-side { padding: 7px; }
+  .chain-side .chain-pair { gap: 5px; }
+  .chain-side .chain-cell { padding: 8px 4px; }
+}
+
 </style>
 </head>
 <body>
