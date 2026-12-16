@@ -766,7 +766,7 @@ const server = http.createServer(async (req, res) => {
       const market=String(input.market||"").toUpperCase(), expiry=String(input.expiry||"").toUpperCase();
       const exchange=["NIFTY","BANKNIFTY"].includes(market)?"NFO":market==="SENSEX"?"BFO":["CRUDEOILM","NATURALGASMINI"].includes(market)?"MCX":null;
       const type=exchange==="MCX"?"OPTFUT":"OPTIDX";
-      if(!exchange||!/^(\\d{1,2}[A-Z]{3}\\d{4})$/.test(expiry)) throw new Error("Invalid market or expiry.");
+      if(!exchange||!/^(\d{1,2}[A-Z]{3}\d{4})$/.test(expiry)) throw new Error("Invalid market or expiry.");
       const rows=instrumentRows.filter(row=>row.exch_seg===exchange&&row.instrumenttype===type&&row.expiry===expiry&&row.token&&(/CE$|PE$/.test(row.symbol||""))&&(["CRUDEOILM","NATURALGASMINI"].includes(market)?normalizeMcxName(row.name,row.symbol)===market:row.name===market));
       if(!rows.length) throw new Error("Selected expiry contracts are unavailable in broker instrument master.");
       const spot=Number((state.markets[market]||{}).ltp);
