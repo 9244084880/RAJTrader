@@ -33,6 +33,7 @@ const oiBaselineStats = { requested: 0, loaded: 0, failed: 0, lastError: null, l
 let oiBaselineWorkerRunning = false;
 const subscribed = new Set();
 const optionSubscriptionsByMarket = new Map();
+const selectedExpiryByMarket = new Map();
 const optionSubscriptionMeta = new Map();
 const indexOptionsInitialized = new Set();
 const mcxFuturesByName = new Map();
@@ -556,8 +557,8 @@ function subscribeMcxOptions(name, spot) {
   const rows = instrumentRows.filter(row => row.exch_seg === "MCX" && normalizeMcxName(row.name, row.symbol) === name && row.instrumenttype === "OPTFUT" && row.expiry && row.symbol && row.token && Number(row.strike) > 0);
   if (!rows.length) { console.warn("No MCX options in instrument master for", name); return; }
   const expiries = [...new Set(rows.map(row => row.expiry))].sort((a,b) => parseExpiry(a)-parseExpiry(b));
-  const expiry = expiries.find(value => parseExpiry(value) >= new Date(new Date().toDateString()));
-  if (!expiry) return;
+  const expiry = selectedExpiryByMarket.get(name) || expiries.find(value => parseExpiry(value) >= new Date(new Date().toDateString()));
+  if (!expiry || !expiries.includes(expiry)) return;
   const chain = rows.filter(row => row.expiry === expiry);
   const strikes = [...new Set(chain.map(row => Number(row.strike)/100))].sort((a,b)=>a-b);
   const atm = strikes.reduce((best,strike)=>Math.abs(strike-spot)<Math.abs(best-spot)?strike:best,strikes[0]);
@@ -605,7 +606,8 @@ function subscribeIndexOptions(index, spot) {
     const da = parseExpiry(a), db = parseExpiry(b);
     return da - db;
   });
-  const expiry = expiries.find((value) => parseExpiry(value) >= new Date(new Date().toDateString())) || expiries[0];
+  const expiry = selectedExpiryByMarket.get(index.name) || expiries.find((value) => parseExpiry(value) >= new Date(new Date().toDateString())) || expiries[0];
+  if (!expiries.includes(expiry)) return;
   const chain = expiryRows.filter((row) => row.expiry === expiry);
   const strikes = [...new Set(chain.map((row) => Number(row.strike) / 100))].sort((a,b) => a-b);
   const atm = strikes.reduce((best, strike) => Math.abs(strike-spot) < Math.abs(best-spot) ? strike : best, strikes[0]);
@@ -746,6 +748,42 @@ function publicStatus() {
 }
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, "http://localhost").pathname;
+  if (pathname === "/api/expiries") {
+    const market=String(new URL(req.url,"http://localhost").searchParams.get("market")||"").toUpperCase();
+    const exchange=["NIFTY","BANKNIFTY"].includes(market)?"NFO":market==="SENSEX"?"BFO":["CRUDEOILM","NATURALGASMINI"].includes(market)?"MCX":null;
+    const type=exchange==="MCX"?"OPTFUT":"OPTIDX";
+    const underlyingRows=instrumentRows.filter(row=>row.exch_seg===exchange&&row.instrumenttype===type&&row.expiry&&row.token&&(/CE$|PE$/.test(row.symbol||""))&&(["CRUDEOILM","NATURALGASMINI"].includes(market)?normalizeMcxName(row.name,row.symbol)===market:row.name===market));
+    const today=new Date();today.setHours(0,0,0,0);
+    const expiries=[...new Set(underlyingRows.map(row=>row.expiry))].filter(value=>parseExpiry(value)>=today).sort((a,b)=>parseExpiry(a)-parseExpiry(b));
+    const active=(state.markets[market]||{}).optionsExpiry||expiries[0]||null;
+    res.writeHead(200,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
+    res.end(JSON.stringify({ok:true,market,expiries,selected:active})); return;
+  }
+  if (pathname === "/api/select-expiry" && req.method === "POST") {
+    try {
+      let body=""; for await (const chunk of req) body+=chunk;
+      const input=JSON.parse(body||"{}");
+      const market=String(input.market||"").toUpperCase(), expiry=String(input.expiry||"").toUpperCase();
+      const exchange=["NIFTY","BANKNIFTY"].includes(market)?"NFO":market==="SENSEX"?"BFO":["CRUDEOILM","NATURALGASMINI"].includes(market)?"MCX":null;
+      const type=exchange==="MCX"?"OPTFUT":"OPTIDX";
+      if(!exchange||!/^(\\d{1,2}[A-Z]{3}\\d{4})$/.test(expiry)) throw new Error("Invalid market or expiry.");
+      const rows=instrumentRows.filter(row=>row.exch_seg===exchange&&row.instrumenttype===type&&row.expiry===expiry&&row.token&&(/CE$|PE$/.test(row.symbol||""))&&(["CRUDEOILM","NATURALGASMINI"].includes(market)?normalizeMcxName(row.name,row.symbol)===market:row.name===market));
+      if(!rows.length) throw new Error("Selected expiry contracts are unavailable in broker instrument master.");
+      const spot=Number((state.markets[market]||{}).ltp);
+      if(!(spot>0)) throw new Error("Waiting for live underlying price before switching expiry.");
+      selectedExpiryByMarket.set(market,expiry);
+      optionSubscriptionMeta.delete(market);
+      if(market==="CRUDEOILM"||market==="NATURALGASMINI") subscribeMcxOptions(market,spot);
+      else { const index=INDEXES.find(item=>item.name===market); if(!index) throw new Error("Index configuration unavailable."); subscribeIndexOptions(index,spot); }
+      const selected=(state.markets[market]||{}).optionsExpiry;
+      if(selected!==expiry) throw new Error("Broker subscription did not switch to selected expiry yet.");
+      res.writeHead(200,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
+      res.end(JSON.stringify({ok:true,market,expiry:selected})); return;
+    } catch(error) {
+      res.writeHead(400,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
+      res.end(JSON.stringify({ok:false,message:safeError(error)})); return;
+    }
+  }
   if (pathname === "/api/option-chain") {
     const market=String(new URL(req.url,"http://localhost").searchParams.get("market")||"NIFTY").toUpperCase();
     const payload=optionChainSnapshot(market);
