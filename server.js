@@ -844,9 +844,42 @@ const server = http.createServer(async (req, res) => {
       const pnl = ltp === null ? null : (p.action === "BUY" ? ltp - p.entryPrice : p.entryPrice - ltp) * p.quantity;
       return { ...p, ltp, pnl };
     });
-    const closed = paperPositions.filter(p => p.status === "CLOSED").slice(-30).reverse();
+    const closed = paperPositions.filter(p => p.status === "CLOSED").slice().reverse();
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
     res.end(JSON.stringify({ ok:true, open, closed, auto:autoPaper }));
+    return;
+  }
+  if (pathname === "/api/paper/restore" && req.method === "POST") {
+    try {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const input = JSON.parse(body || "{}");
+      if (paperPositions.length === 0 && Array.isArray(input.positions)) {
+        for (const p of input.positions.slice(0, 5000)) {
+          if (!p || !/^P[0-9]+$/.test(String(p.id)) ||
+              !["OPEN","CLOSED"].includes(p.status) ||
+              !["BUY","SELL"].includes(p.action) ||
+              !["CE","PE"].includes(p.optionType) ||
+              !Number.isFinite(Number(p.entryPrice)) || Number(p.entryPrice) <= 0 ||
+              !Number.isFinite(Number(p.quantity)) || Number(p.quantity) <= 0) continue;
+          paperPositions.push({...p, token:String(p.token || ""), status:p.status});
+          const n=Number(String(p.id).slice(1));
+          if (Number.isFinite(n)) paperTradeSeq=Math.max(paperTradeSeq,n+1);
+        }
+      }
+      res.writeHead(200, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" });
+      res.end(JSON.stringify({ok:true, restored:paperPositions.length}));
+    } catch(err) {
+      res.writeHead(400, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" });
+      res.end(JSON.stringify({ok:false,message:String(err.message||err)}));
+    }
+    return;
+  }
+  if (pathname === "/api/paper/clear" && req.method === "POST") {
+    paperPositions.length=0; paperTradeSeq=1;
+    autoPaper={enabled:false,status:"STOPPED",message:"Auto trading stopped",market:null,optionType:null,lots:1,token:null,avgPrice:null,previousLtp:null,positionId:null};
+    res.writeHead(200, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" });
+    res.end(JSON.stringify({ok:true}));
     return;
   }
   if (pathname === "/api/paper/order" && req.method === "POST") {
