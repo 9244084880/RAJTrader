@@ -333,12 +333,17 @@ function closePaperPosition(pos, exitPrice, reason) {
   pos.exitReason = reason;
 }
 function evaluateAutoPaper(token, tick) {
-  if (!autoPaper.enabled || token !== autoPaper.token) return;
+  if (!autoPaper.enabled) return;
   const ltp = Number(tick && tick.last_traded_price || 0) / 100;
   if (!(ltp > 0)) return;
   if (autoPaper.status === "WAITING_FOR_CROSS") {
-    const crossedUp = Number(autoPaper.previousLtp) <= Number(autoPaper.avgPrice) && ltp > Number(autoPaper.avgPrice);
-    autoPaper.previousLtp = ltp;
+    const candidate = (autoPaper.candidates || []).find(item => item.token === token);
+    if (!candidate) return;
+    const rawAvg = Number(tick.average_traded_price ?? tick.avg_traded_price ?? tick.averageTradedPrice ?? tick.avg_price ?? tick.avgPrice ?? 0);
+    const avg = rawAvg > 0 ? rawAvg / 100 : Number(candidate.avgPrice);
+    const crossedUp = Number(candidate.previousLtp) <= avg && ltp > avg;
+    candidate.previousLtp = ltp;
+    candidate.avgPrice = avg;
     if (!crossedUp) return;
     const row = instrumentByToken.get(token);
     if (!row) return;
@@ -346,19 +351,20 @@ function evaluateAutoPaper(token, tick) {
     const lotSize = Number(row.lotsize || row.lot_size || 1);
     const pos = {
       id:"P"+paperTradeSeq++, market:autoPaper.market, symbol:row.symbol,
-      optionType:autoPaper.optionType, strike:Number(row.strike)/100,
+      optionType:String(row.symbol).endsWith("CE")?"CE":"PE", strike:Number(row.strike)/100,
       expiry:row.expiry, action:"BUY", lots, lotSize, quantity:lots*lotSize,
       entryPrice:ltp, entryAt:new Date().toISOString(), token, status:"OPEN",
       auto:true, stopLoss:ltp-5, target:ltp+Number(autoPaper.targetPoints||10), trailingActive:false,
       highWater:ltp, trailingStop:null
     };
     paperPositions.push(pos);
+    autoPaper.token = token;
     autoPaper.positionId = pos.id;
     autoPaper.status = "POSITION_OPEN";
-    autoPaper.message = "Auto BUY executed at "+ltp.toFixed(2);
+    autoPaper.message = "Auto BUY "+pos.optionType+" "+pos.strike+" at "+ltp.toFixed(2);
     return;
   }
-  if (autoPaper.status !== "POSITION_OPEN") return;
+  if (autoPaper.status !== "POSITION_OPEN" || token !== autoPaper.token) return;
   const pos = paperPositions.find(p => p.id === autoPaper.positionId && p.status === "OPEN");
   if (!pos) { autoPaper.enabled=false; autoPaper.status="STOPPED"; autoPaper.message="Auto position no longer open"; return; }
   if (ltp <= pos.stopLoss) {
@@ -826,25 +832,38 @@ const server = http.createServer(async (req, res) => {
         autoPaper.enabled=false; autoPaper.status="STOPPED"; autoPaper.message="Auto trading stopped";
       } else {
         const market=String(input.market||"").toUpperCase();
-        const optionType=String(input.optionType||"").toUpperCase();
         const lots=Number(input.lots);
         const targetPoints=Number(input.targetPoints||10);
         if (![10,20,30,40].includes(targetPoints)) throw new Error("Target ₹10, ₹20, ₹30 ya ₹40 select karein.");
-        if (!["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].includes(market) || !["CE","PE"].includes(optionType) || !Number.isInteger(lots) || lots<1 || lots>20) throw new Error("Market, CE/PE aur 1–20 lots select karein.");
+        if (!["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"].includes(market) || !Number.isInteger(lots) || lots<1 || lots>20) throw new Error("Market aur 1–20 lots select karein.");
         if (state.websocket!=="connected" || !state.liveData) throw new Error("Live broker ticks available nahi hain.");
+        const spot=Number((state.markets[market]||{}).ltp);
         const metrics=state.optionMetrics[market]||{};
-        if (!Number.isFinite(Number(metrics.atmStrike))) throw new Error("ATM strike available nahi hai.");
-        const exchange=market==="NIFTY"||market==="BANKNIFTY"?"NFO":market==="SENSEX"?"BFO":"MCX";
+        if (!(spot>0) || !Number.isFinite(Number(metrics.atmStrike))) throw new Error("Live underlying spot/ATM strike available nahi hai.");
         const expiry=(state.markets[market]||{}).optionsExpiry;
-        const row=instrumentRows.find(r=>r.exch_seg===exchange&&r.expiry===expiry&&Number(r.strike)/100===Number(input.strike||metrics.atmStrike)&&String(r.symbol||"").endsWith(optionType)&&(market==="CRUDEOILM"||market==="NATURALGASMINI"?normalizeMcxName(r.name,r.symbol)===market:r.name===market));
-        if (!row) throw new Error("ATM option contract nahi mila.");
-        const token=String(row.token), tick=tickByToken.get(token);
-        const ltp=tick&&Number(tick.last_traded_price)>0?Number(tick.last_traded_price)/100:null;
-        const avg=tick&&Number(tick.average_traded_price)>0?Number(tick.average_traded_price)/100:null;
-        if (!(ltp>0) || !(avg>0)) throw new Error("Selected ATM option ka live LTP aur AVG P dono chahiye.");
+        const tokens=optionSubscriptionsByMarket.get(market)||[];
+        const candidates=[];
+        for (const token of tokens) {
+          const row=instrumentByToken.get(String(token));
+          if (!row || row.expiry!==expiry) continue;
+          const strike=Number(row.strike)/100;
+          const side=String(row.symbol||"").endsWith("CE")?"CE":String(row.symbol||"").endsWith("PE")?"PE":null;
+          const isItm=side==="CE"?strike<spot:side==="PE"?strike>spot:false;
+          if (!isItm) continue;
+          const tick=tickByToken.get(String(token));
+          const ltp=tick&&Number(tick.last_traded_price)>0?Number(tick.last_traded_price)/100:null;
+          const rawAvg=tick?Number(tick.average_traded_price??tick.avg_traded_price??tick.averageTradedPrice??tick.avg_price??tick.avgPrice??0):0;
+          const avg=rawAvg>0?rawAvg/100:null;
+          const tickAt=optionTickAtByToken.get(String(token))||0;
+          if (!(ltp>0) || !(avg>0) || !tickAt || Date.now()-tickAt>15000) continue;
+          candidates.push({token:String(token),optionType:side,strike,avgPrice:avg,previousLtp:ltp});
+        }
+        const ceCount=candidates.filter(x=>x.optionType==="CE").length;
+        const peCount=candidates.filter(x=>x.optionType==="PE").length;
+        if (!ceCount || !peCount) throw new Error("Dono taraf ke ITM CE/PE par fresh LTP aur AVG Price ticks chahiye. Live option subscription check karein.");
         const existing=paperPositions.find(p=>p.status==="OPEN"&&p.auto);
         if (existing) throw new Error("Pehle existing Auto Paper position close karein.");
-        autoPaper={enabled:true,status:"WAITING_FOR_CROSS",message:"AVG Price ke upar next cross ka wait",market,optionType,lots,targetPoints,strike:Number(input.strike || metrics.atmStrike),token,avgPrice:avg,previousLtp:ltp,positionId:null,armedAt:new Date().toISOString()};
+        autoPaper={enabled:true,status:"WAITING_FOR_CROSS",message:"ITM CE "+ceCount+" + PE "+peCount+" scan ho rahe hain; AVG crossover ka wait",market,lots,targetPoints,token:null,avgPrice:null,previousLtp:null,candidates,positionId:null,armedAt:new Date().toISOString()};
       }
       res.writeHead(200, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" });
       res.end(JSON.stringify({ ok:true, auto:autoPaper }));
