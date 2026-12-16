@@ -456,68 +456,42 @@ async function runOiBaselineQueue() {
   }
 }
 function updateOptionMetrics(token, tick) {
-  const row = instrumentByToken.get(token);
-  if (!row || !/CE$|PE$/.test(row.symbol || "")) return;
-  const underlying = ["NIFTY","BANKNIFTY","SENSEX"].includes(row.name) ? row.name : (row.exch_seg === "MCX" ? normalizeMcxName(row.name, row.symbol) : null);
-  if (!underlying || !state.optionMetrics[underlying]) return;
-  const values = { ceVolume:0, peVolume:0, cePreviousOI:0, pePreviousOI:0, ceOI:0, peOI:0, ceChangeOI:0, peChangeOI:0, ceOiBaselineCount:0, peOiBaselineCount:0, ceAvgPrice:null, peAvgPrice:null, atmStrike:null, ceAtmLtp:null, peAtmLtp:null, ceAtmAvg:null, peAtmAvg:null, ceAvgPriceWeighted:0, peAvgPriceWeighted:0, ceAvgWeight:0, peAvgWeight:0, liveContracts:0 };
-  const expiryWanted = (state.markets[underlying] || {}).optionsExpiry || null;
-  for (const [key, quote] of tickByToken.entries()) {
-    const instrument = instrumentByToken.get(key);
-    if (!instrument || !/CE$|PE$/.test(instrument.symbol || "")) continue;
-    const instrumentUnderlying = ["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)
-      ? instrument.name
-      : (instrument.exch_seg === "MCX" ? normalizeMcxName(instrument.name, instrument.symbol) : null);
-    if (instrumentUnderlying !== underlying) continue;
-    if (expiryWanted && instrument.expiry !== expiryWanted) continue;
-    const side = instrument.symbol.endsWith("CE") ? "ce" : "pe";
-    const volume = Number(quote.volume_trade_for_the_day ?? quote.vol_traded ?? quote.volume ?? quote.volumeTradeForTheDay ?? 0);
-    const oi = Number(quote.open_interest ?? quote.oi ?? quote.openInterest ?? 0);
-    const baseline = previousCloseOiByToken.get(key);
-    if (Number.isFinite(baseline)) values[side+"PreviousOI"] += baseline;
-    const avgRaw = Number(quote.average_traded_price ?? quote.avg_traded_price ?? quote.averageTradedPrice ?? quote.avg_price ?? 0);
-    const avgPrice = avgRaw > 0 ? avgRaw / 100 : null;
-    values[side+"Volume"] += Number.isFinite(volume) ? volume : 0;
-    values[side+"OI"] += Number.isFinite(oi) ? oi : 0;
-    if (Number.isFinite(oi) && Number.isFinite(baseline)) { values[side+"ChangeOI"] += oi - baseline; values[side+"OiBaselineCount"] += 1; }
-    if (avgPrice && volume > 0) {
-      values[side+"AvgPriceWeighted"] += avgPrice * volume;
-      values[side+"AvgWeight"] += volume;
-    }
+  const row=instrumentByToken.get(token);
+  if(!row||!/CE$|PE$/.test(row.symbol||""))return;
+  const underlying=["NIFTY","BANKNIFTY","SENSEX"].includes(row.name)?row.name:(row.exch_seg==="MCX"?normalizeMcxName(row.name,row.symbol):null);
+  if(!underlying||!state.optionMetrics[underlying])return;
+  const values={ceVolume:0,peVolume:0,cePreviousOI:0,pePreviousOI:0,ceOI:0,peOI:0,ceChangeOI:0,peChangeOI:0,ceOiBaselineCount:0,peOiBaselineCount:0,ceOiQuoteCount:0,peOiQuoteCount:0,ceVolumeQuoteCount:0,peVolumeQuoteCount:0,ceFreshContracts:0,peFreshContracts:0,ceAvgPrice:null,peAvgPrice:null,atmStrike:null,ceAtmLtp:null,peAtmLtp:null,ceAtmAvg:null,peAtmAvg:null,ceAvgPriceWeighted:0,peAvgPriceWeighted:0,ceAvgWeight:0,peAvgWeight:0,liveContracts:0,totalSubscribedContracts:0,oiCoverage:0,volumeCoverage:0,oldestOptionTickAgeSeconds:null};
+  const expiryWanted=(state.markets[underlying]||{}).optionsExpiry||null,now=Date.now();
+  for(const [key,quote] of tickByToken.entries()){
+    const instrument=instrumentByToken.get(key);
+    if(!instrument||!/CE$|PE$/.test(instrument.symbol||""))continue;
+    const instrumentUnderlying=["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)?instrument.name:(instrument.exch_seg==="MCX"?normalizeMcxName(instrument.name,instrument.symbol):null);
+    if(instrumentUnderlying!==underlying||(expiryWanted&&instrument.expiry!==expiryWanted))continue;
+    const side=instrument.symbol.endsWith("CE")?"ce":"pe";values.totalSubscribedContracts++;
+    const stamp=optionTickAtByToken.get(key);
+    if(stamp){const age=Math.max(0,Math.floor((now-stamp)/1000));values.oldestOptionTickAgeSeconds=values.oldestOptionTickAgeSeconds===null?age:Math.max(values.oldestOptionTickAgeSeconds,age);if(age<=15)values[side+"FreshContracts"]++;}
+    const volumeRaw=quote.volume_trade_for_the_day??quote.vol_traded??quote.volume??quote.volumeTradeForTheDay;
+    const volume=volumeRaw===undefined||volumeRaw===null||volumeRaw===""?null:Number(volumeRaw);
+    if(volume!==null&&Number.isFinite(volume)&&volume>=0){values[side+"Volume"]+=volume;values[side+"VolumeQuoteCount"]++;}
+    const oiRaw=quote.open_interest??quote.oi??quote.openInterest,oi=oiRaw===undefined||oiRaw===null||oiRaw===""?null:Number(oiRaw),baseline=previousCloseOiByToken.get(key);
+    if(oi!==null&&Number.isFinite(oi)&&oi>=0)values[side+"OiQuoteCount"]++;
+    // Current OI, previous OI and change OI use exactly the same matched contracts.
+    if(oi!==null&&Number.isFinite(oi)&&oi>=0&&Number.isFinite(baseline)){values[side+"OI"]+=oi;values[side+"PreviousOI"]+=baseline;values[side+"OiBaselineCount"]++;}
+    const avgRaw=Number(quote.average_traded_price??quote.avg_traded_price??quote.averageTradedPrice??quote.avg_price??0),avgPrice=avgRaw>0?avgRaw/100:null;
+    if(avgPrice&&volume!==null&&volume>0){values[side+"AvgPriceWeighted"]+=avgPrice*volume;values[side+"AvgWeight"]+=volume;}
     values.liveContracts++;
   }
-  const spot = Number((state.markets[underlying]||{}).ltp||0);
-  if(spot>0){
-    const candidates=[];
-    for(const [key,quote] of tickByToken.entries()){
-      const row=instrumentByToken.get(key);
-      if(!row||! /CE$|PE$/.test(row.symbol||"")) continue;
-      const rowUnderlying=["NIFTY","BANKNIFTY","SENSEX"].includes(row.name)?row.name:(row.exch_seg==="MCX"?normalizeMcxName(row.name,row.symbol):null);
-      if(rowUnderlying!==underlying) continue;
-      const expiryWanted=(state.markets[underlying]||{}).optionsExpiry;
-      if(expiryWanted&&row.expiry!==expiryWanted) continue;
-      const strike=Number(row.strike)/100;
-      if(!Number.isFinite(strike)||strike<=0) continue;
-      candidates.push({key,quote,row,strike});
-    }
-    if(candidates.length){
-      const strike=[...new Set(candidates.map(x=>x.strike))].sort((a,b)=>Math.abs(a-spot)-Math.abs(b-spot))[0];
-      values.atmStrike=strike;
-      for(const x of candidates.filter(x=>x.strike===strike)){
-        const side=x.row.symbol.endsWith("CE")?"ce":"pe";
-        const rawLtp=Number(x.quote.last_traded_price??x.quote.lastTradedPrice??0),rawAvg=Number(x.quote.average_traded_price??x.quote.avg_traded_price??x.quote.averageTradedPrice??x.quote.avg_price??0);
-        values[side+"AtmLtp"]=rawLtp>0?rawLtp/100:null;
-        values[side+"AtmAvg"]=rawAvg>0?rawAvg/100:null;
-      }
-    }
+  for(const side of ["ce","pe"]){values[side+"ChangeOI"]=values[side+"OI"]-values[side+"PreviousOI"];const weight=values[side+"AvgWeight"];values[side+"AvgPrice"]=weight>0?values[side+"AvgPriceWeighted"]/weight:null;delete values[side+"AvgPriceWeighted"];delete values[side+"AvgWeight"];}
+  values.oiCoverage=values.ceOiBaselineCount+values.peOiBaselineCount;values.volumeCoverage=values.ceVolumeQuoteCount+values.peVolumeQuoteCount;
+  const spot=Number((state.markets[underlying]||{}).ltp||0);
+  if(spot>0){const candidates=[];
+    for(const [key,quote] of tickByToken.entries()){const instrument=instrumentByToken.get(key);if(!instrument||!/CE$|PE$/.test(instrument.symbol||""))continue;
+      const name=["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)?instrument.name:(instrument.exch_seg==="MCX"?normalizeMcxName(instrument.name,instrument.symbol):null);
+      if(name!==underlying||(expiryWanted&&instrument.expiry!==expiryWanted))continue;const strike=Number(instrument.strike)/100;if(Number.isFinite(strike)&&strike>0)candidates.push({quote,instrument,strike});}
+    if(candidates.length){const strike=[...new Set(candidates.map(x=>x.strike))].sort((a,b)=>Math.abs(a-spot)-Math.abs(b-spot))[0];values.atmStrike=strike;
+      for(const x of candidates.filter(x=>x.strike===strike)){const side=x.instrument.symbol.endsWith("CE")?"ce":"pe",l=Number(x.quote.last_traded_price??x.quote.lastTradedPrice??0),a=Number(x.quote.average_traded_price??x.quote.avg_traded_price??x.quote.averageTradedPrice??x.quote.avg_price??0);values[side+"AtmLtp"]=l>0?l/100:null;values[side+"AtmAvg"]=a>0?a/100:null;}}
   }
-  for (const side of ["ce","pe"]) {
-    const weight = values[side+"AvgWeight"];
-    values[side+"AvgPrice"] = weight > 0 ? values[side+"AvgPriceWeighted"] / weight : null;
-    delete values[side+"AvgPriceWeighted"]; delete values[side+"AvgWeight"];
-  }
-  state.optionMetrics[underlying] = values;
-  if (values.liveContracts > 0) state.lastOptionTickAt[underlying] = state.lastTickAt;
+  state.optionMetrics[underlying]=values;if(values.liveContracts>0)state.lastOptionTickAt[underlying]=state.lastTickAt;
 }
 function normalizeMcxName(value, symbol) {
   const name = (String(value || "") + " " + String(symbol || "")).toUpperCase().replace(/[^A-Z0-9]/g, "");
