@@ -318,7 +318,7 @@ async function loadExpirySelectors(){
    el.innerHTML="";
    for(const expiry of expiries){const option=document.createElement("option");option.value=expiry;option.textContent=expiry;el.appendChild(option);}
    if(!expiries.length){const option=document.createElement("option");option.value="";option.textContent="No expiry available";el.appendChild(option);el.disabled=true;}
-   else{el.disabled=false;el.value=data.selected&&expiries.includes(data.selected)?data.selected:expiries[0];}
+   else{el.disabled=false;el.value=data.selected&&expiries.includes(data.selected)?data.selected:expiries[0];el.dataset.current=el.value;}
   }catch(error){el.innerHTML='<option value="">Expiry unavailable</option>';el.disabled=true;}
  }
 }
@@ -341,7 +341,8 @@ for(const [market,id] of Object.entries(expirySelectorMap)){
  const select=document.getElementById(id);
  if(select)select.addEventListener("change",()=>selectMarketExpiry(market,select));
 }
-\nconst previousLtp={};
+
+const previousLtp={};
 async function manualRefresh(){
  const button=document.getElementById("manualRefresh");
  if(button?.disabled)return;
