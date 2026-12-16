@@ -460,7 +460,7 @@ function updateOptionMetrics(token, tick) {
   if(!row||!/CE$|PE$/.test(row.symbol||""))return;
   const underlying=["NIFTY","BANKNIFTY","SENSEX"].includes(row.name)?row.name:(row.exch_seg==="MCX"?normalizeMcxName(row.name,row.symbol):null);
   if(!underlying||!state.optionMetrics[underlying])return;
-  const values={ceVolume:0,peVolume:0,cePreviousOI:0,pePreviousOI:0,ceOI:0,peOI:0,ceChangeOI:0,peChangeOI:0,ceOiBaselineCount:0,peOiBaselineCount:0,ceOiQuoteCount:0,peOiQuoteCount:0,ceVolumeQuoteCount:0,peVolumeQuoteCount:0,ceFreshContracts:0,peFreshContracts:0,ceAvgPrice:null,peAvgPrice:null,atmStrike:null,ceAtmLtp:null,peAtmLtp:null,ceAtmAvg:null,peAtmAvg:null,ceAvgPriceWeighted:0,peAvgPriceWeighted:0,ceAvgWeight:0,peAvgWeight:0,liveContracts:0,totalSubscribedContracts:0,oiCoverage:0,volumeCoverage:0,oldestOptionTickAgeSeconds:null};
+  const values={ceVolume:0,peVolume:0,cePreviousOI:0,pePreviousOI:0,ceOI:0,peOI:0,ceChangeOI:0,peChangeOI:0,ceOiBaselineCount:0,peOiBaselineCount:0,ceOiQuoteCount:0,peOiQuoteCount:0,ceVolumeQuoteCount:0,peVolumeQuoteCount:0,ceFreshContracts:0,peFreshContracts:0,ceAvgPrice:null,peAvgPrice:null,atmStrike:null,ceAtmLtp:null,peAtmLtp:null,ceAtmAvg:null,peAtmAvg:null,ceAtmAvgStatus:"NO_AVG",peAtmAvgStatus:"NO_AVG",ceAvgPriceWeighted:0,peAvgPriceWeighted:0,ceAvgWeight:0,peAvgWeight:0,liveContracts:0,totalSubscribedContracts:0,oiCoverage:0,volumeCoverage:0,oldestOptionTickAgeSeconds:null};
   const expiryWanted=(state.markets[underlying]||{}).optionsExpiry||null,now=Date.now();
   for(const [key,quote] of tickByToken.entries()){
     const instrument=instrumentByToken.get(key);
@@ -490,7 +490,7 @@ function updateOptionMetrics(token, tick) {
       const name=["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)?instrument.name:(instrument.exch_seg==="MCX"?normalizeMcxName(instrument.name,instrument.symbol):null);
       if(name!==underlying||(expiryWanted&&instrument.expiry!==expiryWanted))continue;const strike=Number(instrument.strike)/100;if(Number.isFinite(strike)&&strike>0)candidates.push({quote,instrument,strike});}
     if(candidates.length){const strike=[...new Set(candidates.map(x=>x.strike))].sort((a,b)=>Math.abs(a-spot)-Math.abs(b-spot))[0];values.atmStrike=strike;
-      for(const x of candidates.filter(x=>x.strike===strike)){const side=x.instrument.symbol.endsWith("CE")?"ce":"pe",l=Number(x.quote.last_traded_price??x.quote.lastTradedPrice??0),a=Number(x.quote.average_traded_price??x.quote.avg_traded_price??x.quote.averageTradedPrice??x.quote.avg_price??0);values[side+"AtmLtp"]=l>0?l/100:null;values[side+"AtmAvg"]=a>0?a/100:null;}}
+      for(const x of candidates.filter(x=>x.strike===strike)){const side=x.instrument.symbol.endsWith("CE")?"ce":"pe",l=Number(x.quote.last_traded_price??x.quote.lastTradedPrice??0),check=optionAverageCheck(x.quote);values[side+"AtmLtp"]=l>0?l/100:null;values[side+"AtmAvg"]=check.status==="OUT_OF_RANGE"?null:check.avg;values[side+"AtmAvgStatus"]=check.status;}}
   }
   state.optionMetrics[underlying]=values;if(values.liveContracts>0)state.lastOptionTickAt[underlying]=state.lastTickAt;
 }
@@ -636,6 +636,22 @@ function subscribeIndexOptions(index, spot) {
   }
 }
 
+function optionAverageCheck(quote) {
+  const rawAvg = Number(quote.average_traded_price ?? quote.avg_traded_price ?? quote.averageTradedPrice ?? quote.avg_price ?? quote.avgPrice ?? 0);
+  const rawVolume = Number(quote.volume_trade_for_the_day ?? quote.vol_traded ?? quote.volume ?? quote.volumeTradeForTheDay ?? quote.tradeVolume ?? 0);
+  const rawHigh = Number(quote.high_price_of_the_day ?? quote.highPriceOfTheDay ?? quote.high_price ?? quote.high ?? 0);
+  const rawLow = Number(quote.low_price_of_the_day ?? quote.lowPriceOfTheDay ?? quote.low_price ?? quote.low ?? 0);
+  const avg = Number.isFinite(rawAvg) && rawAvg > 0 && rawVolume > 0 ? rawAvg / 100 : null;
+  const high = Number.isFinite(rawHigh) && rawHigh > 0 ? rawHigh / 100 : null;
+  const low = Number.isFinite(rawLow) && rawLow > 0 ? rawLow / 100 : null;
+  let status = "NO_AVG";
+  if (avg !== null) {
+    if (high !== null && low !== null && high >= low) {
+      status = avg >= low - 0.01 && avg <= high + 0.01 ? "VERIFIED_RANGE" : "OUT_OF_RANGE";
+    } else status = "UNVERIFIED_RANGE";
+  }
+  return { avg, high, low, status };
+}
 function optionChainSnapshot(market) {
   const allowed=["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"];
   if(!allowed.includes(market)) return {ok:false,message:"Unsupported market"};
@@ -648,7 +664,7 @@ function optionChainSnapshot(market) {
     const updatedAt=optionTickAtByToken.get(token)||null;
     const ageSeconds=updatedAt===null?null:Math.max(0,Math.floor((now-updatedAt)/1000));
     const rawLtp=Number(quote.last_traded_price??quote.lastTradedPrice??0);
-    const rawAvg=Number(quote.average_traded_price??quote.avg_traded_price??quote.averageTradedPrice??quote.avg_price??quote.avgPrice??0);
+    const avgCheck=optionAverageCheck(quote);
     const rawVolumeValue=quote.volume_trade_for_the_day??quote.vol_traded??quote.volume??quote.volumeTradeForTheDay??quote.tradeVolume;
     const rawVolume=rawVolumeValue===undefined||rawVolumeValue===null||rawVolumeValue===""?NaN:Number(rawVolumeValue);
     const rawOiValue=quote.open_interest??quote.oi??quote.openInterest??quote.opnInterest;
@@ -658,7 +674,7 @@ function optionChainSnapshot(market) {
     const oi=Number.isFinite(rawOi)&&rawOi>=0?rawOi:null;
     rows.push({token,symbol:instrument.symbol,strike:Number(instrument.strike)/100,side:String(instrument.symbol).endsWith("CE")?"CE":"PE",
       expiry:instrument.expiry,exchange:instrument.exch_seg,ltp,
-      avgPrice:Number.isFinite(rawAvg)&&rawAvg>0?rawAvg/100:null,
+      avgPrice:avgCheck.avg,avgStatus:avgCheck.status,dayHigh:avgCheck.high,dayLow:avgCheck.low,
       volume:Number.isFinite(rawVolume)&&rawVolume>=0?rawVolume:null,oi,
       previousOi:Number.isFinite(baseline)?baseline:null,
       changeOi:Number.isFinite(baseline)&&oi!==null?oi-baseline:null,
