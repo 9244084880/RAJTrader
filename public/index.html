@@ -304,7 +304,7 @@
       <label>Lots<select id="paperLots"><option value="1" selected>1 Lot</option><option value="2">2 Lots</option><option value="3">3 Lots</option><option value="4">4 Lots</option><option value="5">5 Lots</option><option value="6">6 Lots</option><option value="7">7 Lots</option><option value="8">8 Lots</option><option value="9">9 Lots</option><option value="10">10 Lots</option><option value="11">11 Lots</option><option value="12">12 Lots</option><option value="13">13 Lots</option><option value="14">14 Lots</option><option value="15">15 Lots</option><option value="16">16 Lots</option><option value="17">17 Lots</option><option value="18">18 Lots</option><option value="19">19 Lots</option><option value="20">20 Lots</option></select></label><label>Auto Target<select id="paperAutoTarget"><option value="10">₹10</option><option value="20">₹20</option><option value="30">₹30</option><option value="40">₹40</option></select></label>
     </div>
     <div class="paper-actions"><button id="paperBuy" class="paper-buy">BUY</button><button id="paperSell" class="paper-sell">SELL</button></div>
-    <div class="paper-auto-controls"><button id="paperAuto" class="paper-buy">START AUTO BUY / SELL</button><div id="paperAutoStatus" class="paper-message">Auto strategy: AVG crossover · SL ₹5 · Target selected · Trail ₹1 after target</div></div>
+    <div class="paper-auto-controls"><button id="paperAuto" class="paper-buy">START AUTO BUY / SELL</button><div id="paperAutoStatus" class="paper-message">Auto strategy: ITM CE + PE AVG crossover · SL ₹5 · Target selected · Trail ₹1 after target</div></div>
     <div id="paperMessage" class="paper-message">Live option quote aane par paper trade available hoga.</div>
     <div class="paper-summary" aria-live="polite">
       <div class="paper-summary-title">TOTAL PROFIT / LOSS</div>
@@ -536,7 +536,7 @@ async function toggleAuto(){
  const button=document.getElementById("paperAuto");button.disabled=true;
  try{
   const enabled=button.dataset.enabled!=="true";
-  const payload=enabled?{enabled:true,market:document.getElementById("paperMarket").value,optionType:document.getElementById("paperOption").value,lots:Number(document.getElementById("paperLots").value),strike:Number(document.getElementById("paperStrike").value),targetPoints:Number(document.getElementById("paperAutoTarget").value)}:{enabled:false};
+  const payload=enabled?{enabled:true,market:document.getElementById("paperMarket").value,lots:Number(document.getElementById("paperLots").value),targetPoints:Number(document.getElementById("paperAutoTarget").value)}:{enabled:false};
   const result=await paperRequest("/api/paper/auto",payload);
   document.getElementById("paperAutoStatus").textContent=result.auto.message+" · SL ₹5 · Target ₹"+(result.auto.targetPoints||10)+" · Trail ₹1";
   await refreshPaper();
