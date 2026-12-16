@@ -24,6 +24,7 @@ const INDEXES = [
   { name: "SENSEX", exchangeType: 3, token: "99919000", optionExchange: 4, masterName: "SENSEX", step: 100 }
 ];
 const tickByToken = new Map();
+const optionTickAtByToken = new Map();
 const previousCloseOiByToken = new Map();
 const mcxPreviousCloseByToken = new Map();
 const mcxCloseLoadInFlight = new Set();
@@ -259,6 +260,8 @@ function handleTick(tick) {
   const token = String(tick && tick.token || "").replace(/"/g, "");
   if (token) {
     tickByToken.set(token, tick);
+    const tickInstrument = instrumentByToken.get(token);
+    if (tickInstrument && /CE$|PE$/.test(tickInstrument.symbol || "")) optionTickAtByToken.set(token, Date.now());
     evaluateAutoPaper(token, tick);
     updateOptionMetrics(token, tick);
     const instrument = instrumentByToken.get(token);
@@ -614,6 +617,40 @@ function subscribeIndexOptions(index, spot) {
     console.log(index.name, "options subscribed:", selected.length, "expiry:", expiry, "ATM:", atm);
   }
 }
+
+function optionChainSnapshot(market) {
+  const allowed=["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"];
+  if(!allowed.includes(market)) return {ok:false,message:"Unsupported market"};
+  const info=state.markets[market]||{}, expiry=info.optionsExpiry||null, now=Date.now(), rows=[];
+  for(const [token,quote] of tickByToken.entries()){
+    const instrument=instrumentByToken.get(token);
+    if(!instrument||!/CE$|PE$/.test(instrument.symbol||"")) continue;
+    const underlying=["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)?instrument.name:(instrument.exch_seg==="MCX"?normalizeMcxName(instrument.name,instrument.symbol):null);
+    if(underlying!==market||(expiry&&instrument.expiry!==expiry)) continue;
+    const updatedAt=optionTickAtByToken.get(token)||null;
+    const ageSeconds=updatedAt===null?null:Math.max(0,Math.floor((now-updatedAt)/1000));
+    const rawLtp=Number(quote.last_traded_price??quote.lastTradedPrice??0);
+    const rawAvg=Number(quote.average_traded_price??quote.avg_traded_price??quote.averageTradedPrice??quote.avg_price??0);
+    const rawVolume=Number(quote.volume_trade_for_the_day??quote.vol_traded??quote.volume??quote.volumeTradeForTheDay??0);
+    const rawOi=Number(quote.open_interest??quote.oi??quote.openInterest??0);
+    const baseline=previousCloseOiByToken.get(token);
+    const ltp=Number.isFinite(rawLtp)&&rawLtp>0?rawLtp/100:null;
+    const oi=Number.isFinite(rawOi)&&rawOi>=0?rawOi:null;
+    rows.push({token,symbol:instrument.symbol,strike:Number(instrument.strike)/100,side:String(instrument.symbol).endsWith("CE")?"CE":"PE",
+      expiry:instrument.expiry,exchange:instrument.exch_seg,ltp,
+      avgPrice:Number.isFinite(rawAvg)&&rawAvg>0?rawAvg/100:null,
+      volume:Number.isFinite(rawVolume)&&rawVolume>=0?rawVolume:null,oi,
+      previousOi:Number.isFinite(baseline)?baseline:null,
+      changeOi:Number.isFinite(baseline)&&oi!==null?oi-baseline:null,
+      ageSeconds,live:ageSeconds!==null&&ageSeconds<=15&&state.websocket==="connected",
+      exchangeTimestamp:quote.exchange_timestamp||quote.exchangeTimestamp||null});
+  }
+  rows.sort((a,b)=>a.strike-b.strike||(a.side==="CE"?-1:1));
+  const metrics=state.optionMetrics[market]||{};
+  return {ok:true,market,expiry,spot:info.ltp??null,atmStrike:metrics.atmStrike??null,websocket:state.websocket,
+    rows,generatedAt:new Date().toISOString(),liveRows:rows.filter(x=>x.live).length,totalRows:rows.length};
+}
+
 function optionTickDiagnostics() {
   const result = {};
   for (const name of ["NIFTY","BANKNIFTY","SENSEX","CRUDEOILM","NATURALGASMINI"]) {
@@ -672,6 +709,12 @@ function publicStatus() {
 }
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, "http://localhost").pathname;
+  if (pathname === "/api/option-chain") {
+    const market=String(new URL(req.url,"http://localhost").searchParams.get("market")||"NIFTY").toUpperCase();
+    const payload=optionChainSnapshot(market);
+    res.writeHead(payload.ok?200:400,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
+    res.end(JSON.stringify(payload)); return;
+  }
   if (pathname === "/health" || pathname === "/api/status") {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
     res.end(JSON.stringify(publicStatus()));
