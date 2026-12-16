@@ -178,6 +178,32 @@
   .chain-side .chain-cell { padding: 8px 4px; }
 }
 
+
+/* Follow-up: constrain AVG validation text inside its own mobile cell */
+.chain-side .chain-cell small,
+.chain-side .chain-cell #selectedCeAvgCheck,
+.chain-side .chain-cell #selectedPeAvgCheck {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.25;
+  font-size: clamp(9px, 2.5vw, 11px);
+  text-align: center;
+}
+.chain-side .chain-cell {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+.chain-side .chain-pair > .chain-cell {
+  flex: 1 1 0;
+}
+
 </style>
 </head>
 <body>
