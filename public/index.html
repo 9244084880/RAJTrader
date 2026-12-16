@@ -186,17 +186,17 @@
         <div class="chain-strike"><span>ATM STRIKE PRICE</span><b id="selectedStrike">—</b></div>
         <section class="chain-side ce-side"><h4>CE · CALL</h4><div class="chain-pair">
           <div class="chain-cell"><span>LTP</span><b id="selectedCeLtp">—</b></div>
-          <div class="chain-cell"><span>AVG PRICE</span><b id="selectedCeAvg">—</b></div>
+          <div class="chain-cell"><span>AVG PRICE</span><b id="selectedCeAvg">—</b><small id="selectedCeAvgCheck">Awaiting range check</small></div>
         </div></section>
         <section class="chain-side pe-side"><h4>PE · PUT</h4><div class="chain-pair">
           <div class="chain-cell"><span>LTP</span><b id="selectedPeLtp">—</b></div>
-          <div class="chain-cell"><span>AVG PRICE</span><b id="selectedPeAvg">—</b></div>
+          <div class="chain-cell"><span>AVG PRICE</span><b id="selectedPeAvg">—</b><small id="selectedPeAvgCheck">Awaiting range check</small></div>
         </div></section>
       </div>
       <div class="chain-signals"><span id="selectedCeSignal">CE waiting for live quote</span><span id="selectedPeSignal">PE waiting for live quote</span></div>
     </div>
     <div class="chain-data-note" id="chainFeedNote">Waiting for option-wise broker ticks…</div>
-    <div class="option-chain-wrap"><table class="option-chain"><thead><tr><th>Strike</th><th>CE LTP</th><th>CE AVG Price</th><th>CE Tick age</th><th>CE Volume</th><th>CE OI</th><th>CE Δ OI</th><th>PE LTP</th><th>PE AVG Price</th><th>PE Tick age</th><th>PE Volume</th><th>PE OI</th><th>PE Δ OI</th></tr></thead><tbody id="optionChainRows"><tr><td colspan="13">Waiting for live option-wise data…</td></tr></tbody></table></div>
+    <div class="option-chain-wrap"><table class="option-chain"><thead><tr><th>Strike</th><th>CE LTP</th><th>CE AVG Price</th><th>CE AVG Check</th><th>CE Tick age</th><th>CE Volume</th><th>CE OI</th><th>CE Δ OI</th><th>PE LTP</th><th>PE AVG Price</th><th>PE AVG Check</th><th>PE Tick age</th><th>PE Volume</th><th>PE OI</th><th>PE Δ OI</th></tr></thead><tbody id="optionChainRows"><tr><td colspan="15">Waiting for live option-wise data…</td></tr></tbody></table></div>
   </section>
 
   <section class="paper-panel" id="paperTrading">
@@ -314,16 +314,21 @@ async function rajRefresh(){
   for(const [side,tag] of [["ce","Ce"],["pe","Pe"]]){
     const ltp=selectedData[side+"AtmLtp"],avg=selectedData[side+"AtmAvg"];
     setText("selected"+tag+"Ltp",ltp!=null?fmt(ltp):"—");
-    setText("selected"+tag+"Avg",avg!=null?fmt(avg):"—");
+    const avgStatus=selectedData[side+"AtmAvgStatus"]||"NO_AVG";
+    setText("selected"+tag+"Avg",avg!=null?fmt(avg):(avgStatus==="OUT_OF_RANGE"?"VERIFY":"—"));
+    const checkLabel=avgStatus==="VERIFIED_RANGE"?"AVG within day range":avgStatus==="UNVERIFIED_RANGE"?"AVG range unavailable":avgStatus==="OUT_OF_RANGE"?"AVG OUT OF DAY RANGE":"AVG unavailable";
+    setText("selected"+tag+"AvgCheck",checkLabel);
     const signal=document.getElementById("selected"+tag+"Signal");
     if(signal){
       signal.classList.remove("above","below");
       const hasLtp=ltp!==null&&ltp!==undefined&&Number.isFinite(Number(ltp))&&Number(ltp)>0;
       const hasAvg=avg!==null&&avg!==undefined&&Number.isFinite(Number(avg))&&Number(avg)>0;
-      if(hasLtp&&hasAvg){
-        if(Number(ltp)>Number(avg)){signal.textContent="LTP ABOVE DAY AVG";signal.classList.add("above");}
-        else if(Number(ltp)<Number(avg)){signal.textContent="LTP BELOW DAY AVG";signal.classList.add("below");}
-        else signal.textContent="LTP = DAY AVG";
+      if(avgStatus==="OUT_OF_RANGE"){signal.textContent="AVG OUT OF RANGE · DO NOT USE";signal.classList.remove("above","below");}
+      else if(hasLtp&&hasAvg){
+        const suffix=avgStatus==="VERIFIED_RANGE"?" · range verified":" · unverified range";
+        if(Number(ltp)>Number(avg)){signal.textContent="LTP ABOVE DAY AVG"+suffix;signal.classList.add("above");}
+        else if(Number(ltp)<Number(avg)){signal.textContent="LTP BELOW DAY AVG"+suffix;signal.classList.add("below");}
+        else signal.textContent="LTP = DAY AVG"+suffix;
       }else if(hasLtp) signal.textContent="LTP received · AVG PRICE unavailable";
       else signal.textContent="Waiting for live option tick";
     }
@@ -343,8 +348,9 @@ async function refreshOptionChain(){
   const age=r=>!r||r.ageSeconds===null?"No tick":r.live?r.ageSeconds+"s":"STALE "+r.ageSeconds+"s";
   tbody.innerHTML=byStrike.size?[...byStrike.entries()].sort((a,b)=>a[0]-b[0]).map(([strike,v])=>{
    const ce=v.CE||{},pe=v.PE||{},stale=(!ce.live&&!pe.live)?"stale":"";
-   return '<tr class="'+stale+'"><td>'+chainFmt(strike)+'</td><td class="ce">'+chainFmt(ce.ltp)+'</td><td class="ce">'+chainFmt(ce.avgPrice)+'</td><td>'+age(ce)+'</td><td>'+chainFmt(ce.volume)+'</td><td>'+chainFmt(ce.oi)+'</td><td>'+chainFmt(ce.changeOi)+'</td><td class="pe">'+chainFmt(pe.ltp)+'</td><td class="pe">'+chainFmt(pe.avgPrice)+'</td><td>'+age(pe)+'</td><td>'+chainFmt(pe.volume)+'</td><td>'+chainFmt(pe.oi)+'</td><td>'+chainFmt(pe.changeOi)+'</td></tr>';
-  }).join(""):'<tr><td colspan="13">No option ticks received for the selected expiry.</td></tr>';
+   const avgCheck=r=>!r||r.avgStatus==="NO_AVG"?"NO AVG":r.avgStatus==="VERIFIED_RANGE"?"IN RANGE":r.avgStatus==="OUT_OF_RANGE"?"VERIFY RANGE":"NO H/L";
+   return '<tr class="'+stale+'"><td>'+chainFmt(strike)+'</td><td class="ce">'+chainFmt(ce.ltp)+'</td><td class="ce">'+chainFmt(ce.avgPrice)+'</td><td>'+avgCheck(ce)+'</td><td>'+age(ce)+'</td><td>'+chainFmt(ce.volume)+'</td><td>'+chainFmt(ce.oi)+'</td><td>'+chainFmt(ce.changeOi)+'</td><td class="pe">'+chainFmt(pe.ltp)+'</td><td class="pe">'+chainFmt(pe.avgPrice)+'</td><td>'+avgCheck(pe)+'</td><td>'+age(pe)+'</td><td>'+chainFmt(pe.volume)+'</td><td>'+chainFmt(pe.oi)+'</td><td>'+chainFmt(pe.changeOi)+'</td></tr>';
+  }).join(""):'<tr><td colspan="15">No option ticks received for the selected expiry.</td></tr>';
   document.getElementById("chainFeedNote").textContent=data.market+" · Expiry "+(data.expiry||"—")+" · ATM "+(data.atmStrike??"—")+" · Fresh option ticks "+data.liveRows+"/"+data.totalRows+" · Updated "+new Date(data.generatedAt).toLocaleTimeString();
  }catch(e){document.getElementById("chainFeedNote").textContent="Option chain error: "+e.message;}
 }
