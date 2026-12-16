@@ -625,7 +625,7 @@ function subscribeIndexOptions(index, spot) {
     const expiryDate = parseExpiry(expiry);
     const today = new Date(); today.setHours(0,0,0,0);
     const expiryLabel = expiryDate.toDateString() === today.toDateString() ? "Expiry Today" : "Expiry " + expiryDate.toLocaleDateString("en-IN", { weekday: "short" });
-    if (state.markets[index.name]) { state.markets[index.name].expiry = expiryLabel; state.markets[index.name].optionsExpiry = expiry; }
+    if (state.markets[index.name]) { state.markets[index.name].expiry = expiryLabel; state.markets[index.name].optionsExpiry = expiry; state.markets[index.name].nextExpiry = expiries.find(value => parseExpiry(value) > parseExpiry(expiry)) || null; }
     indexOptionsInitialized.add(index.name);
     const tokens=selected.map(row=>String(row.token));
     sendSubscription(index.optionExchange,3,tokens);
