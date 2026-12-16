@@ -207,6 +207,11 @@
 
 .expiry-stack{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:0 0 auto;min-width:0}
 .next-expiry{font-size:10px;line-height:1.2;padding:4px 7px;border-radius:7px;background:#173d35;border:1px solid #23866b;color:#8df0c7;white-space:nowrap}
+
+.expiry-select{max-width:150px;min-width:118px;padding:8px 25px 8px 9px;border-radius:8px;background:#293c78;border:1px solid #6078bd;color:#f1f5ff;font-size:12px;font-weight:700;outline:none}
+.expiry-select:disabled{opacity:.65}
+.expiry-select option{background:#14213a;color:#fff}
+@media(max-width:420px){.expiry-select{max-width:132px;min-width:112px;font-size:11px;padding:7px 20px 7px 7px}}
 </style>
 </head>
 <body>
@@ -220,35 +225,35 @@
   </div>
   <div class="section"><h2>Markets</h2><small id="feedState">Checking broker feed…</small></div>
   <div class="markets">
-    <article class="market"><div class="market-head"><div><h3>NIFTY 50</h3><div class="status" id="niftyStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><div class="expiry-tag" id="niftyCardExpiry">Expiry —</div><div class="next-expiry" id="niftyNextExpiry" hidden></div></div></div><div class="market-price"><b id="niftyValue">—</b><span id="niftyCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="niftyFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="niftyFutureAvg">—</b></div><em id="niftyFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
+    <article class="market"><div class="market-head"><div><h3>NIFTY 50</h3><div class="status" id="niftyStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><select class="expiry-select" id="niftyExpirySelect" aria-label="Select nifty option expiry"><option>Loading expiries…</option></select></div></div><div class="market-price"><b id="niftyValue">—</b><span id="niftyCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="niftyFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="niftyFutureAvg">—</b></div><em id="niftyFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
 <section class="data-row"><h4>Volume · subscribed ATM ±5 strikes</h4><div class="pair-row" id="niftyVol"><div class="ce-box"><span>CE CALL</span><b id="niftyVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="niftyVolPe">—</b></div></div><div class="ratio" id="niftyVolRatio">Ratio: —</div></section>
 <section class="data-row"><h4>Previous OI · matched contracts</h4><div class="pair-row" id="niftyPrevOi"><div class="ce-box"><span>CE CALL</span><b id="niftyPrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="niftyPrevOiPe">—</b></div></div><div class="ratio" id="niftyPrevOiRatio">Previous-session baseline loading</div></section>
 <section class="data-row"><h4>Current OI · live broker fields</h4><div class="pair-row" id="niftyOi"><div class="ce-box"><span>CE CALL</span><b id="niftyOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="niftyOiPe">—</b></div></div><div class="ratio" id="niftyOiRatio">Ratio: —</div></section>
 <section class="data-row"><h4>Change OI</h4><div class="pair-row" id="niftyOiChange"><div class="ce-box"><span>CE CALL</span><b id="niftyOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="niftyOiChangePe">—</b></div></div><div class="ratio" id="niftyOiChangeRatio">Waiting for previous-session OI baseline</div>
 <div class="ratio" id="niftyCoverage">ATM ±5 subscribed contracts · waiting for coverage</div></section>
 </div></article>
-    <article class="market"><div class="market-head"><div><h3>BANKNIFTY</h3><div class="status" id="bankStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><div class="expiry-tag" id="bankCardExpiry">Expiry —</div><div class="next-expiry" id="bankNextExpiry" hidden></div></div></div><div class="market-price"><b id="bankniftyValue">—</b><span id="bankCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="bankFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="bankFutureAvg">—</b></div><em id="bankFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
+    <article class="market"><div class="market-head"><div><h3>BANKNIFTY</h3><div class="status" id="bankStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><select class="expiry-select" id="bankExpirySelect" aria-label="Select bank option expiry"><option>Loading expiries…</option></select></div></div><div class="market-price"><b id="bankniftyValue">—</b><span id="bankCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="bankFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="bankFutureAvg">—</b></div><em id="bankFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
 <section class="data-row"><h4>Volume · subscribed ATM ±5 strikes</h4><div class="pair-row" id="bankVol"><div class="ce-box"><span>CE CALL</span><b id="bankVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="bankVolPe">—</b></div></div><div class="ratio" id="bankVolRatio">Ratio: —</div></section>
 <section class="data-row"><h4>Previous OI · matched contracts</h4><div class="pair-row" id="bankPrevOi"><div class="ce-box"><span>CE CALL</span><b id="bankPrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="bankPrevOiPe">—</b></div></div><div class="ratio" id="bankPrevOiRatio">Previous-session baseline loading</div></section>
 <section class="data-row"><h4>Current OI · live broker fields</h4><div class="pair-row" id="bankOi"><div class="ce-box"><span>CE CALL</span><b id="bankOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="bankOiPe">—</b></div></div><div class="ratio" id="bankOiRatio">Ratio: —</div></section>
 <section class="data-row"><h4>Change OI</h4><div class="pair-row" id="bankOiChange"><div class="ce-box"><span>CE CALL</span><b id="bankOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="bankOiChangePe">—</b></div></div><div class="ratio" id="bankOiChangeRatio">Waiting for previous-session OI baseline</div>
 <div class="ratio" id="bankCoverage">ATM ±5 subscribed contracts · waiting for coverage</div></section>
 </div></article>
-    <article class="market"><div class="market-head"><div><h3>SENSEX</h3><div class="status" id="sensexStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><div class="expiry-tag" id="sensexCardExpiry">Expiry —</div><div class="next-expiry" id="sensexNextExpiry" hidden></div></div></div><div class="market-price"><b id="sensexValue">—</b><span id="sensexCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="sensexFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="sensexFutureAvg">—</b></div><em id="sensexFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
+    <article class="market"><div class="market-head"><div><h3>SENSEX</h3><div class="status" id="sensexStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><select class="expiry-select" id="sensexExpirySelect" aria-label="Select sensex option expiry"><option>Loading expiries…</option></select></div></div><div class="market-price"><b id="sensexValue">—</b><span id="sensexCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="sensexFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="sensexFutureAvg">—</b></div><em id="sensexFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
 <section class="data-row"><h4>Volume · subscribed ATM ±5 strikes</h4><div class="pair-row" id="sensexVol"><div class="ce-box"><span>CE CALL</span><b id="sensexVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="sensexVolPe">—</b></div></div><div class="ratio" id="sensexVolRatio">Ratio: —</div></section>
 <section class="data-row"><h4>Previous OI · matched contracts</h4><div class="pair-row" id="sensexPrevOi"><div class="ce-box"><span>CE CALL</span><b id="sensexPrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="sensexPrevOiPe">—</b></div></div><div class="ratio" id="sensexPrevOiRatio">Previous-session baseline loading</div></section>
 <section class="data-row"><h4>Current OI · live broker fields</h4><div class="pair-row" id="sensexOi"><div class="ce-box"><span>CE CALL</span><b id="sensexOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="sensexOiPe">—</b></div></div><div class="ratio" id="sensexOiRatio">Ratio: —</div></section>
 <section class="data-row"><h4>Change OI</h4><div class="pair-row" id="sensexOiChange"><div class="ce-box"><span>CE CALL</span><b id="sensexOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="sensexOiChangePe">—</b></div></div><div class="ratio" id="sensexOiChangeRatio">Waiting for previous-session OI baseline</div>
 <div class="ratio" id="sensexCoverage">ATM ±5 subscribed contracts · waiting for coverage</div></section>
 </div></article>
-    <article class="market"><div class="market-head"><div><h3>CRUDEOIL MINI</h3><div class="status" id="crudeStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><div class="expiry-tag" id="crudeCardExpiry">Expiry —</div><div class="next-expiry" id="crudeNextExpiry" hidden></div></div></div><div class="market-price"><b id="crudeValue">—</b><span id="crudeCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="crudeFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="crudeFutureAvg">—</b></div><em id="crudeFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
+    <article class="market"><div class="market-head"><div><h3>CRUDEOIL MINI</h3><div class="status" id="crudeStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><select class="expiry-select" id="crudeExpirySelect" aria-label="Select crude option expiry"><option>Loading expiries…</option></select></div></div><div class="market-price"><b id="crudeValue">—</b><span id="crudeCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="crudeFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="crudeFutureAvg">—</b></div><em id="crudeFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
 <section class="data-row"><h4>Volume · subscribed ATM ±5 strikes</h4><div class="pair-row" id="crudeVol"><div class="ce-box"><span>CE CALL</span><b id="crudeVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="crudeVolPe">—</b></div></div><div class="ratio" id="crudeVolRatio">Ratio: —</div></section>
 <section class="data-row"><h4>Previous OI · matched contracts</h4><div class="pair-row" id="crudePrevOi"><div class="ce-box"><span>CE CALL</span><b id="crudePrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="crudePrevOiPe">—</b></div></div><div class="ratio" id="crudePrevOiRatio">Previous-session baseline loading</div></section>
 <section class="data-row"><h4>Current OI · live broker fields</h4><div class="pair-row" id="crudeOi"><div class="ce-box"><span>CE CALL</span><b id="crudeOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="crudeOiPe">—</b></div></div><div class="ratio" id="crudeOiRatio">Ratio: —</div></section>
 <section class="data-row"><h4>Change OI</h4><div class="pair-row" id="crudeOiChange"><div class="ce-box"><span>CE CALL</span><b id="crudeOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="crudeOiChangePe">—</b></div></div><div class="ratio" id="crudeOiChangeRatio">Waiting for previous-session OI baseline</div>
 <div class="ratio" id="crudeCoverage">ATM ±5 subscribed contracts · waiting for coverage</div></section>
 </div></article>
-    <article class="market"><div class="market-head"><div><h3>NATURALGAS MINI</h3><div class="status" id="gasStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><div class="expiry-tag" id="gasCardExpiry">Expiry —</div><div class="next-expiry" id="gasNextExpiry" hidden></div></div></div><div class="market-price"><b id="gasValue">—</b><span id="gasCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="gasFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="gasFutureAvg">—</b></div><em id="gasFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
+    <article class="market"><div class="market-head"><div><h3>NATURALGAS MINI</h3><div class="status" id="gasStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><select class="expiry-select" id="gasExpirySelect" aria-label="Select gas option expiry"><option>Loading expiries…</option></select></div></div><div class="market-price"><b id="gasValue">—</b><span id="gasCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="gasFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="gasFutureAvg">—</b></div><em id="gasFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
 <section class="data-row"><h4>Volume · subscribed ATM ±5 strikes</h4><div class="pair-row" id="gasVol"><div class="ce-box"><span>CE CALL</span><b id="gasVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="gasVolPe">—</b></div></div><div class="ratio" id="gasVolRatio">Ratio: —</div></section>
 <section class="data-row"><h4>Previous OI · matched contracts</h4><div class="pair-row" id="gasPrevOi"><div class="ce-box"><span>CE CALL</span><b id="gasPrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="gasPrevOiPe">—</b></div></div><div class="ratio" id="gasPrevOiRatio">Previous-session baseline loading</div></section>
 <section class="data-row"><h4>Current OI · live broker fields</h4><div class="pair-row" id="gasOi"><div class="ce-box"><span>CE CALL</span><b id="gasOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="gasOiPe">—</b></div></div><div class="ratio" id="gasOiRatio">Ratio: —</div></section>
@@ -302,7 +307,41 @@ const marketIds={NIFTY:["niftyValue","niftyStatus"],BANKNIFTY:["bankniftyValue",
 const fmt=n=>Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
 function setText(id,value){const el=document.getElementById(id);if(el)el.textContent=value;}
 function setPair(id,a,b,rawA,rawB,mode="higher"){const el=document.getElementById(id);if(!el)return;const ce=el.querySelector(".ce-box b"),pe=el.querySelector(".pe-box b");if(ce)ce.textContent=a;if(pe)pe.textContent=b;if(!ce||!pe)return;ce.classList.remove("is-higher","is-lower","is-positive","is-negative");pe.classList.remove("is-higher","is-lower","is-positive","is-negative");const x=Number(rawA),y=Number(rawB);if(!Number.isFinite(x)||!Number.isFinite(y))return;if(mode==="sign"){if(x>0)ce.classList.add("is-positive");else if(x<0)ce.classList.add("is-negative");if(y>0)pe.classList.add("is-positive");else if(y<0)pe.classList.add("is-negative");}else{const ax=mode==="magnitude"?Math.abs(x):x,ay=mode==="magnitude"?Math.abs(y):y;if(ax>ay){ce.classList.add("is-higher");pe.classList.add("is-lower");}else if(ay>ax){pe.classList.add("is-higher");ce.classList.add("is-lower");}}}
-const previousLtp={};
+
+const expirySelectorMap={NIFTY:"niftyExpirySelect",BANKNIFTY:"bankExpirySelect",SENSEX:"sensexExpirySelect",CRUDEOILM:"crudeExpirySelect",NATURALGASMINI:"gasExpirySelect"};
+async function loadExpirySelectors(){
+ for(const [market,id] of Object.entries(expirySelectorMap)){
+  const el=document.getElementById(id); if(!el)continue;
+  try{
+   const data=await fetch("/api/expiries?market="+encodeURIComponent(market),{cache:"no-store"}).then(r=>r.json());
+   const expiries=Array.isArray(data.expiries)?data.expiries:[];
+   el.innerHTML="";
+   for(const expiry of expiries){const option=document.createElement("option");option.value=expiry;option.textContent=expiry;el.appendChild(option);}
+   if(!expiries.length){const option=document.createElement("option");option.value="";option.textContent="No expiry available";el.appendChild(option);el.disabled=true;}
+   else{el.disabled=false;el.value=data.selected&&expiries.includes(data.selected)?data.selected:expiries[0];}
+  }catch(error){el.innerHTML='<option value="">Expiry unavailable</option>';el.disabled=true;}
+ }
+}
+async function selectMarketExpiry(market,select){
+ const expiry=select.value;if(!expiry)return;
+ const previous=select.dataset.current||"";
+ select.disabled=true;
+ try{
+  const response=await fetch("/api/select-expiry",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({market,expiry})});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.message||"Expiry change failed");
+  select.dataset.current=expiry;
+  await Promise.all([rajRefresh(),refreshOptionChain()]);
+ }catch(error){
+  if(previous)select.value=previous;
+  setText("feedState","Expiry switch: "+(error.message||"failed"));
+ }finally{select.disabled=false;}
+}
+for(const [market,id] of Object.entries(expirySelectorMap)){
+ const select=document.getElementById(id);
+ if(select)select.addEventListener("change",()=>selectMarketExpiry(market,select));
+}
+\nconst previousLtp={};
 async function manualRefresh(){
  const button=document.getElementById("manualRefresh");
  if(button?.disabled)return;
@@ -310,7 +349,7 @@ async function manualRefresh(){
  try{await Promise.all([rajRefresh(),refreshOptionChain()]);}
  finally{if(button){button.disabled=false;button.textContent="↻ Refresh";}}
 }
-document.getElementById("manualRefresh")?.addEventListener("click",manualRefresh);
+document.getElementById("manualRefresh")?.addEventListener("click",manualRefresh);\nloadExpirySelectors();
 async function rajRefresh(){
  try{
   const s=await fetch("/api/status",{cache:"no-store"}).then(r=>r.json());
@@ -324,7 +363,7 @@ async function rajRefresh(){
   for(const [name,ids] of Object.entries(marketIds)){
    const m=s.markets&&s.markets[name];
    const freshness=(s.marketFreshness||{})[name]||{};
-   if(m&&Number.isFinite(m.ltp)){const el=document.getElementById(ids[0]);if(el)el.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});setText(ids[1],freshness.spotLive?(name==="CRUDEOILM"||name==="NATURALGASMINI"?"● Live futures tick":"● Live spot tick"):(s.websocket!=="connected"?(freshness.spotAgeSeconds!==null&&freshness.spotAgeSeconds!==undefined?"● WebSocket "+s.websocket+" · last tick "+freshness.spotAgeSeconds+"s ago":"● WebSocket "+s.websocket+" · waiting for tick"):(freshness.spotAgeSeconds!==null&&freshness.spotAgeSeconds!==undefined?(name==="CRUDEOILM"||name==="NATURALGASMINI"?"● Futures feed stale · ":"● Spot feed stale · ")+freshness.spotAgeSeconds+"s ago":"● Waiting for this market's tick")));previousLtp[name]=m.ltp; const cardKey=name==="BANKNIFTY"?"bank":name==="CRUDEOILM"?"crude":name==="NATURALGASMINI"?"gas":name.toLowerCase();setText(cardKey+"CardExpiry",m.expiry||m.optionsExpiry||"Expiry —");const nextExpiryEl=document.getElementById(cardKey+"NextExpiry");if(nextExpiryEl){nextExpiryEl.hidden=!m.nextExpiry;nextExpiryEl.textContent=m.nextExpiry?"NEXT "+m.nextExpiry:"";}const changeEl=document.getElementById(cardKey+"CardChange");if(changeEl){changeEl.classList.remove("up","down","flat");const effectiveChange=(m.change!==null&&m.change!==undefined&&Number.isFinite(Number(m.change)))?Number(m.change):(m.previousClose>0?Number(m.ltp)-Number(m.previousClose):null);if(effectiveChange!==null&&Number.isFinite(effectiveChange)){const ch=effectiveChange,pct=Number.isFinite(Number(m.changePercent))?Number(m.changePercent):(m.previousClose>0?ch/Number(m.previousClose)*100:0),up=ch>0,down=ch<0;changeEl.classList.add(up?"up":down?"down":"flat");changeEl.textContent=(up?"▲ +":down?"▼ ":"● ")+fmt(ch)+" ("+(pct>0?"+":"")+pct.toFixed(2)+"%)";}else{changeEl.classList.add("flat");changeEl.textContent="Change unavailable";}}
+   if(m&&Number.isFinite(m.ltp)){const el=document.getElementById(ids[0]);if(el)el.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});setText(ids[1],freshness.spotLive?(name==="CRUDEOILM"||name==="NATURALGASMINI"?"● Live futures tick":"● Live spot tick"):(s.websocket!=="connected"?(freshness.spotAgeSeconds!==null&&freshness.spotAgeSeconds!==undefined?"● WebSocket "+s.websocket+" · last tick "+freshness.spotAgeSeconds+"s ago":"● WebSocket "+s.websocket+" · waiting for tick"):(freshness.spotAgeSeconds!==null&&freshness.spotAgeSeconds!==undefined?(name==="CRUDEOILM"||name==="NATURALGASMINI"?"● Futures feed stale · ":"● Spot feed stale · ")+freshness.spotAgeSeconds+"s ago":"● Waiting for this market's tick")));previousLtp[name]=m.ltp; const cardKey=name==="BANKNIFTY"?"bank":name==="CRUDEOILM"?"crude":name==="NATURALGASMINI"?"gas":name.toLowerCase();const expirySelect=document.getElementById(cardKey+"ExpirySelect");if(expirySelect&&m.optionsExpiry&&expirySelect.value!==m.optionsExpiry){expirySelect.value=m.optionsExpiry;}const changeEl=document.getElementById(cardKey+"CardChange");if(changeEl){changeEl.classList.remove("up","down","flat");const effectiveChange=(m.change!==null&&m.change!==undefined&&Number.isFinite(Number(m.change)))?Number(m.change):(m.previousClose>0?Number(m.ltp)-Number(m.previousClose):null);if(effectiveChange!==null&&Number.isFinite(effectiveChange)){const ch=effectiveChange,pct=Number.isFinite(Number(m.changePercent))?Number(m.changePercent):(m.previousClose>0?ch/Number(m.previousClose)*100:0),up=ch>0,down=ch<0;changeEl.classList.add(up?"up":down?"down":"flat");changeEl.textContent=(up?"▲ +":down?"▼ ":"● ")+fmt(ch)+" ("+(pct>0?"+":"")+pct.toFixed(2)+"%)";}else{changeEl.classList.add("flat");changeEl.textContent="Change unavailable";}}
     const key=name==="CRUDEOILM"?"crude":name==="NATURALGASMINI"?"gas":name.toLowerCase(),ticker=document.getElementById("ticker"+name);
     if(ticker){const price=document.getElementById(key+"TickerPrice"),change=document.getElementById(key+"TickerChange"),expiry=document.getElementById(key+"Expiry");
      if(price)price.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
