@@ -546,7 +546,8 @@ function subscribeMcxFutures() {
     if (!chosen.length) continue;
     mcxFuturesByName.set(name, chosen[0]);
     sendSubscription(5, 2, chosen.map(row => String(row.token)));
-    state.markets[name] = { ...(state.markets[name] || {}), expiry, symbol: chosen[0].symbol, status: "subscribed_waiting_for_tick" };
+    const nextExpiry = expiries.find(value => parseExpiry(value) > parseExpiry(expiry)) || null;
+    state.markets[name] = { ...(state.markets[name] || {}), expiry, nextExpiry, symbol: chosen[0].symbol, status: "subscribed_waiting_for_tick" };
     console.log(name, "MCX futures subscribed:", chosen[0].symbol, "token:", chosen[0].token);
   }
 }
