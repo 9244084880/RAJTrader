@@ -564,7 +564,15 @@ function subscribeMcxOptions(name, spot) {
   const selected = chain.filter(row => chosen.includes(Number(row.strike)/100) && /CE$|PE$/.test(row.symbol));
   if (!selected.length) return;
   const atmKey=name+":"+expiry+":"+atm;
-  if(optionSubscriptionMeta.get(name)===atmKey)return;
+  const currentMeta=optionSubscriptionMeta.get(name)||"";
+  const metaParts=currentMeta.split(":");
+  const currentExpiry=metaParts[1]||null, currentCenter=Number(metaParts[2]);
+  const ixForStep=strikes.indexOf(atm);
+  const gaps=[strikes[ixForStep]-strikes[ixForStep-1],strikes[ixForStep+1]-strikes[ixForStep]].filter(x=>Number.isFinite(x)&&x>0);
+  const strikeStep=gaps.length?Math.min(...gaps):50;
+  // Hysteresis prevents rapid resubscribe churn around adjacent ATM strikes.
+  if(currentExpiry===expiry&&Number.isFinite(currentCenter)&&Math.abs(spot-currentCenter)<strikeStep*2)return;
+  if(currentMeta===atmKey)return;
   const previous=optionSubscriptionsByMarket.get(name)||[];
   if(previous.length)sendUnsubscription(5,3,previous);
   const tokens=selected.map(row=>String(row.token));
@@ -604,7 +612,13 @@ function subscribeIndexOptions(index, spot) {
   const selected = chain.filter((row) => chosen.includes(Number(row.strike)/100) && /CE$|PE$/.test(row.symbol));
   if (selected.length) {
     const atmKey=index.name+":"+expiry+":"+atm;
-    if(optionSubscriptionMeta.get(index.name)===atmKey)return;
+    const currentMeta=optionSubscriptionMeta.get(index.name)||"";
+    const metaParts=currentMeta.split(":");
+    const currentExpiry=metaParts[1]||null, currentCenter=Number(metaParts[2]);
+    const strikeStep=Number(index.step)||50;
+    // Hysteresis: keep the existing 11-strike window until spot moves two full strike steps away.
+    if(currentExpiry===expiry&&Number.isFinite(currentCenter)&&Math.abs(spot-currentCenter)<strikeStep*2)return;
+    if(currentMeta===atmKey)return;
     const previous=optionSubscriptionsByMarket.get(index.name)||[];
     if(previous.length)sendUnsubscription(index.optionExchange,3,previous);
     const expiryDate = parseExpiry(expiry);
