@@ -470,14 +470,14 @@ function updateOptionMetrics(token, tick) {
     const side=instrument.symbol.endsWith("CE")?"ce":"pe";values.totalSubscribedContracts++;
     const stamp=optionTickAtByToken.get(key);
     if(stamp){const age=Math.max(0,Math.floor((now-stamp)/1000));values.oldestOptionTickAgeSeconds=values.oldestOptionTickAgeSeconds===null?age:Math.max(values.oldestOptionTickAgeSeconds,age);if(age<=15)values[side+"FreshContracts"]++;}
-    const volumeRaw=quote.volume_trade_for_the_day??quote.vol_traded??quote.volume??quote.volumeTradeForTheDay;
+    const volumeRaw=quote.volume_trade_for_the_day??quote.vol_traded??quote.volume??quote.volumeTradeForTheDay??quote.tradeVolume;
     const volume=volumeRaw===undefined||volumeRaw===null||volumeRaw===""?null:Number(volumeRaw);
     if(volume!==null&&Number.isFinite(volume)&&volume>=0){values[side+"Volume"]+=volume;values[side+"VolumeQuoteCount"]++;}
-    const oiRaw=quote.open_interest??quote.oi??quote.openInterest,oi=oiRaw===undefined||oiRaw===null||oiRaw===""?null:Number(oiRaw),baseline=previousCloseOiByToken.get(key);
-    if(oi!==null&&Number.isFinite(oi)&&oi>=0)values[side+"OiQuoteCount"]++;
-    // Current OI, previous OI and change OI use exactly the same matched contracts.
-    if(oi!==null&&Number.isFinite(oi)&&oi>=0&&Number.isFinite(baseline)){values[side+"OI"]+=oi;values[side+"PreviousOI"]+=baseline;values[side+"OiBaselineCount"]++;}
-    const avgRaw=Number(quote.average_traded_price??quote.avg_traded_price??quote.averageTradedPrice??quote.avg_price??0),avgPrice=avgRaw>0?avgRaw/100:null;
+    const oiRaw=quote.open_interest??quote.oi??quote.openInterest??quote.opnInterest,oi=oiRaw===undefined||oiRaw===null||oiRaw===""?null:Number(oiRaw),baseline=previousCloseOiByToken.get(key);
+    // Current OI is independent of the historical baseline; never hide valid live OI while baseline loads.
+    if(oi!==null&&Number.isFinite(oi)&&oi>=0){values[side+"OiQuoteCount"]++;values[side+"OI"]+=oi;}
+    if(oi!==null&&Number.isFinite(oi)&&oi>=0&&Number.isFinite(baseline)){values[side+"PreviousOI"]+=baseline;values[side+"OiBaselineCount"]++;}
+    const avgRaw=Number(quote.average_traded_price??quote.avg_traded_price??quote.averageTradedPrice??quote.avg_price??quote.avgPrice??0),avgPrice=avgRaw>0?avgRaw/100:null;
     if(avgPrice&&volume!==null&&volume>0){values[side+"AvgPriceWeighted"]+=avgPrice*volume;values[side+"AvgWeight"]+=volume;}
     values.liveContracts++;
   }
@@ -648,9 +648,11 @@ function optionChainSnapshot(market) {
     const updatedAt=optionTickAtByToken.get(token)||null;
     const ageSeconds=updatedAt===null?null:Math.max(0,Math.floor((now-updatedAt)/1000));
     const rawLtp=Number(quote.last_traded_price??quote.lastTradedPrice??0);
-    const rawAvg=Number(quote.average_traded_price??quote.avg_traded_price??quote.averageTradedPrice??quote.avg_price??0);
-    const rawVolume=Number(quote.volume_trade_for_the_day??quote.vol_traded??quote.volume??quote.volumeTradeForTheDay??0);
-    const rawOi=Number(quote.open_interest??quote.oi??quote.openInterest??0);
+    const rawAvg=Number(quote.average_traded_price??quote.avg_traded_price??quote.averageTradedPrice??quote.avg_price??quote.avgPrice??0);
+    const rawVolumeValue=quote.volume_trade_for_the_day??quote.vol_traded??quote.volume??quote.volumeTradeForTheDay??quote.tradeVolume;
+    const rawVolume=rawVolumeValue===undefined||rawVolumeValue===null||rawVolumeValue===""?NaN:Number(rawVolumeValue);
+    const rawOiValue=quote.open_interest??quote.oi??quote.openInterest??quote.opnInterest;
+    const rawOi=rawOiValue===undefined||rawOiValue===null||rawOiValue===""?NaN:Number(rawOiValue);
     const baseline=previousCloseOiByToken.get(token);
     const ltp=Number.isFinite(rawLtp)&&rawLtp>0?rawLtp/100:null;
     const oi=Number.isFinite(rawOi)&&rawOi>=0?rawOi:null;
@@ -685,10 +687,10 @@ function optionTickDiagnostics() {
       if (expiry && row.expiry !== expiry) continue;
       matchingExpiry++;
       const has = keys => keys.some(k => quote[k] !== undefined && quote[k] !== null && quote[k] !== "");
-      if (has(["volume_trade_for_the_day","vol_traded","volume","volumeTradeForTheDay"])) volumeFieldCount++;
-      if (has(["open_interest","oi","openInterest"])) oiFieldCount++;
-      if (has(["average_traded_price","avg_traded_price","averageTradedPrice","avg_price"])) avgFieldCount++;
-      if (!sample) sample = { token, symbol: row.symbol, expiry: row.expiry, fields: Object.keys(quote || {}), volume: quote.volume_trade_for_the_day ?? quote.vol_traded ?? quote.volume ?? quote.volumeTradeForTheDay ?? null, oi: quote.open_interest ?? quote.oi ?? quote.openInterest ?? null, avg: quote.average_traded_price ?? quote.avg_traded_price ?? quote.averageTradedPrice ?? quote.avg_price ?? null };
+      if (has(["volume_trade_for_the_day","vol_traded","volume","volumeTradeForTheDay","tradeVolume"])) volumeFieldCount++;
+      if (has(["open_interest","oi","openInterest","opnInterest"])) oiFieldCount++;
+      if (has(["average_traded_price","avg_traded_price","averageTradedPrice","avg_price","avgPrice"])) avgFieldCount++;
+      if (!sample) sample = { token, symbol: row.symbol, expiry: row.expiry, fields: Object.keys(quote || {}), volume: quote.volume_trade_for_the_day ?? quote.vol_traded ?? quote.volume ?? quote.volumeTradeForTheDay ?? quote.tradeVolume ?? null, oi: quote.open_interest ?? quote.oi ?? quote.openInterest ?? quote.opnInterest ?? null, avg: quote.average_traded_price ?? quote.avg_traded_price ?? quote.averageTradedPrice ?? quote.avg_price ?? quote.avgPrice ?? null };
     }
     result[name] = { expiry, mappedOptionTicks: mapped, currentExpiryTicks: matchingExpiry, volumeFieldTicks: volumeFieldCount, oiFieldTicks: oiFieldCount, avgFieldTicks: avgFieldCount, metricsLiveContracts: Number(market.liveContracts || 0), sample };
   }
