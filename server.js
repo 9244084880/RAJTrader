@@ -482,6 +482,7 @@ function updateOptionMetrics(token, tick) {
     values.liveContracts++;
   }
   for(const side of ["ce","pe"]){values[side+"ChangeOI"]=values[side+"OI"]-values[side+"PreviousOI"];const weight=values[side+"AvgWeight"];values[side+"AvgPrice"]=weight>0?values[side+"AvgPriceWeighted"]/weight:null;delete values[side+"AvgPriceWeighted"];delete values[side+"AvgWeight"];}
+  values.totalSubscribedContracts=(optionSubscriptionsByMarket.get(underlying)||[]).length;
   values.oiCoverage=values.ceOiBaselineCount+values.peOiBaselineCount;values.volumeCoverage=values.ceVolumeQuoteCount+values.peVolumeQuoteCount;
   const spot=Number((state.markets[underlying]||{}).ltp||0);
   if(spot>0){const candidates=[];
