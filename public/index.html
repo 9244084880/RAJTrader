@@ -567,7 +567,7 @@ async function refreshPaper(){
   autoButton.dataset.enabled=auto.enabled?"true":"false";
   autoButton.textContent=auto.enabled?"STOP AUTO BUY / SELL":"START AUTO BUY / SELL";
   autoButton.className=auto.enabled?"paper-sell":"paper-buy";
-  document.getElementById("paperAutoStatus").textContent=(auto.message||"Auto trading stopped")+" · SL ₹5 · Target ₹"+(auto.targetPoints||10)+" · Trail ₹1";
+  const chosenTarget=Number(document.getElementById("paperAutoTarget")?.value||10); document.getElementById("paperAutoStatus").textContent=(auto.enabled?(auto.message||"Auto trading running"):"Auto trading stopped")+" · SL ₹5 · Target ₹"+(auto.enabled?(auto.targetPoints||chosenTarget):chosenTarget)+" · Trail ₹1";
   const open=document.getElementById("paperOpen"),closed=document.getElementById("paperClosed");
   open.innerHTML=data.open.length?data.open.map(p=>'<div class="paper-trade"><strong>'+p.market+' · '+p.symbol+' · '+p.action+'</strong><span>Entry '+money(p.entryPrice)+' · LTP '+(p.ltp?money(p.ltp):"—")+' · Qty '+p.quantity+'</span><span class="'+(p.pnl>=0?"pnl-pos":"pnl-neg")+'">Unrealized P&L: '+(p.pnl===null?"—":money(p.pnl))+'</span><button class="paper-exit" data-paper-exit="'+p.id+'">EXIT POSITION</button></div>').join(""):"No open paper positions";
   closed.innerHTML=data.closed.length?data.closed.map(p=>'<div class="paper-trade"><strong>'+p.market+' · '+p.symbol+' · '+p.action+'</strong><span>Entry '+money(p.entryPrice)+' → Exit '+money(p.exitPrice)+' · Qty '+p.quantity+'</span><span class="'+(p.pnl>=0?"pnl-pos":"pnl-neg")+'">Realized P&L: '+money(p.pnl)+'</span></div>').join(""):"No closed trades";
