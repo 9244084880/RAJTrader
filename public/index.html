@@ -123,6 +123,14 @@
 .paper-actions button,.paper-exit{padding:12px;border:0;border-radius:9px;font-weight:800;color:#fff;font-size:14px}
 .paper-buy{background:#08784f}.paper-sell{background:#a72e49}.paper-exit{background:#46566c;padding:7px 10px;font-size:11px}
 .paper-message{font-size:12px;color:#ffd166;min-height:20px;margin:8px 0 15px}.paper-panel h3{font-size:14px;margin:16px 0 8px}
+.paper-summary{margin:14px 0;padding:13px;border:1px solid #287cbd;border-radius:12px;background:linear-gradient(135deg,#0b2638,#151d3b)}
+.paper-summary-title{font-size:11px;letter-spacing:.8px;color:#a9c5df;font-weight:800}
+.paper-net{font-size:28px;font-weight:900;margin:4px 0 10px;color:#22d68a}
+.paper-net.pnl-neg{color:#ff7187}
+.paper-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.paper-summary-grid>div{min-width:0;padding:8px;border-radius:8px;background:#081626}
+.paper-summary-grid small{display:block;color:#91a2b9;font-size:10px}
+.paper-summary-grid strong{display:block;margin-top:3px;font-size:14px;overflow-wrap:anywhere}
 .paper-list{display:grid;gap:8px}.paper-trade{padding:11px;border:1px solid #40536d;border-radius:9px;background:#091626;font-size:12px;display:grid;gap:5px}.paper-trade strong{color:#fff}.paper-trade .pnl-pos{color:#22d68a}.paper-trade .pnl-neg{color:#ff7187}
 @media(min-width:600px){.paper-form{grid-template-columns:repeat(3,1fr)}}
 
@@ -298,6 +306,17 @@
     <div class="paper-actions"><button id="paperBuy" class="paper-buy">BUY</button><button id="paperSell" class="paper-sell">SELL</button></div>
     <div class="paper-auto-controls"><button id="paperAuto" class="paper-buy">START AUTO BUY / SELL</button><div id="paperAutoStatus" class="paper-message">Auto strategy: AVG crossover · SL ₹5 · Target ₹10 · Trail ₹1 after target</div></div>
     <div id="paperMessage" class="paper-message">Live option quote aane par paper trade available hoga.</div>
+    <div class="paper-summary" aria-live="polite">
+      <div class="paper-summary-title">TOTAL PROFIT / LOSS</div>
+      <div id="paperNetPnl" class="paper-net">₹0.00</div>
+      <div class="paper-summary-grid">
+        <div><small>Realized P&L</small><strong id="paperRealized">₹0.00</strong></div>
+        <div><small>Unrealized P&L</small><strong id="paperUnrealized">₹0.00</strong></div>
+        <div><small>Winning Trades</small><strong id="paperWins">0</strong></div>
+        <div><small>Losing Trades</small><strong id="paperLosses">0</strong></div>
+        <div><small>Total Closed Trades</small><strong id="paperTradeCount">0</strong></div>
+      </div>
+    </div>
     <h3>Open Positions</h3><div id="paperOpen" class="paper-list">No open paper positions</div>
     <h3>Closed Trade History</h3><div id="paperClosed" class="paper-list">No closed trades</div><button id="paperClearHistory" class="paper-sell" type="button">DELETE ALL PAPER HISTORY</button>
   </section>
@@ -536,6 +555,14 @@ async function refreshPaper(){
    }
   }
   try{localStorage.setItem("rajtrader-paper-history",JSON.stringify(currentPositions));}catch(e){document.getElementById("paperMessage").textContent="Device storage full; paper history backup could not be updated.";}
+  const realized=(data.closed||[]).reduce((sum,p)=>sum+Number(p.pnl||0),0);
+  const unrealized=(data.open||[]).reduce((sum,p)=>sum+(p.pnl===null?0:Number(p.pnl||0)),0);
+  const net=realized+unrealized;
+  const wins=(data.closed||[]).filter(p=>Number(p.pnl)>0).length;
+  const losses=(data.closed||[]).filter(p=>Number(p.pnl)<0).length;
+  const setPnl=(id,value)=>{const el=document.getElementById(id);if(el){el.textContent=money(value);el.classList.toggle("pnl-neg",Number(value)<0);}};
+  setPnl("paperNetPnl",net);setPnl("paperRealized",realized);setPnl("paperUnrealized",unrealized);
+  setText("paperWins",wins);setText("paperLosses",losses);setText("paperTradeCount",(data.closed||[]).length);
   const auto=data.auto||{};const autoButton=document.getElementById("paperAuto");
   autoButton.dataset.enabled=auto.enabled?"true":"false";
   autoButton.textContent=auto.enabled?"STOP AUTO BUY / SELL":"START AUTO BUY / SELL";
