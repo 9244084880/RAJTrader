@@ -416,7 +416,16 @@ async function rajRefresh(){
   for(const [name,prefix] of [["NIFTY","nifty"],["BANKNIFTY","bank"],["SENSEX","sensex"],["CRUDEOILM","crude"],["NATURALGASMINI","gas"]]){
    const o=all[name]||{}, live=Number(o.liveContracts||0);
    const freshness=(s.marketFreshness||{})[name]||{};
-   if(!live) { if(freshness.optionAgeSeconds!=null&&!freshness.optionsLive) setText(prefix+"OiChangeRatio","Option feed stale · "+freshness.optionAgeSeconds+"s ago"); continue; }
+   if(!live) {
+     setPair(prefix+"Vol","—","—",0,0); setText(prefix+"VolRatio","No fresh option quotes");
+     setPair(prefix+"PrevOi","—","—",0,0); setText(prefix+"PrevOiRatio","No fresh option quotes");
+     setPair(prefix+"Oi","—","—",0,0); setText(prefix+"OiRatio","No fresh option quotes");
+     setPair(prefix+"OiChange","—","—",0,0,"sign");
+     setText(prefix+"OiChangeRatio",freshness.optionAgeSeconds!=null?"Option feed stale · "+freshness.optionAgeSeconds+"s ago":"Waiting for fresh option ticks");
+     const total=Number(o.totalSubscribedContracts||0);
+     setText(prefix+"Coverage","ATM ±5 subscribed contracts: "+total+" · fresh ticks ≤15s: 0/"+total+" · live totals withheld");
+     continue;
+   }
    setPair(prefix+"Vol",fmt(o.ceVolume),fmt(o.peVolume),o.ceVolume,o.peVolume);
    
    const ratio=o.ceVolume&&o.peVolume?Math.max(o.ceVolume,o.peVolume)/Math.min(o.ceVolume,o.peVolume):null;
