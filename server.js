@@ -39,6 +39,7 @@ const optionSubscriptionMeta = new Map();
 const indexOptionsInitialized = new Set();
 const mcxFuturesByName = new Map();
 const mcxOptionsInitialized = new Set();
+const staleFeedRecoveryAt = new Map();
 let instrumentRows = [];
 const instrumentByToken = new Map();
 let smartApi = null;
@@ -1037,7 +1038,51 @@ const server = http.createServer(async (req, res) => {
     res.end(data);
   });
 });
+function recoverStaleMarketFeeds(now = Date.now()) {
+  if (state.websocket !== "connected" || !marketSocket) return;
+  const ist = new Date(now + 330 * 60000);
+  const day = ist.getUTCDay();
+  const minuteOfDay = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  const weekday = day >= 1 && day <= 5;
+  const indexSession = weekday && minuteOfDay >= 555 && minuteOfDay <= 930;
+  const mcxSession = weekday && minuteOfDay >= 540 && minuteOfDay <= 1410;
+  const recover = (key, exchangeType, mode, tokens, label) => {
+    if (!tokens || !tokens.length) return;
+    const last = staleFeedRecoveryAt.get(key) || 0;
+    if (now - last < 60000) return;
+    staleFeedRecoveryAt.set(key, now);
+    console.warn("Self-healing stale feed:", label, "— resubscribing", tokens.length, "tokens");
+    sendUnsubscription(exchangeType, mode, tokens);
+    setTimeout(() => {
+      if (state.websocket === "connected" && marketSocket) sendSubscription(exchangeType, mode, tokens);
+    }, 1200);
+  };
+  if (indexSession) {
+    for (const index of INDEXES) {
+      const spotAt = state.lastSpotTickAt[index.name] ? Date.parse(state.lastSpotTickAt[index.name]) : 0;
+      if (!spotAt || now - spotAt > 45000) {
+        recover("spot:" + index.name, index.exchangeType, 2, [index.token], index.name + " spot");
+      }
+      const optionAt = state.lastOptionTickAt[index.name] ? Date.parse(state.lastOptionTickAt[index.name]) : 0;
+      const optionTokens = optionSubscriptionsByMarket.get(index.name) || [];
+      if (optionTokens.length && (!optionAt || now - optionAt > 45000)) {
+        recover("options:" + index.name, index.optionExchange, 3, optionTokens, index.name + " options");
+      }
+    }
+  }
+  if (mcxSession) {
+    for (const name of ["CRUDEOILM", "NATURALGASMINI"]) {
+      const optionAt = state.lastOptionTickAt[name] ? Date.parse(state.lastOptionTickAt[name]) : 0;
+      const optionTokens = optionSubscriptionsByMarket.get(name) || [];
+      if (optionTokens.length && (!optionAt || now - optionAt > 45000)) {
+        recover("options:" + name, 5, 3, optionTokens, name + " options");
+      }
+    }
+  }
+}
+
 setInterval(() => {
+  recoverStaleMarketFeeds();
   const ist = new Date(Date.now() + 330 * 60000);
   const day = ist.getUTCDay();
   const minuteOfDay = ist.getUTCHours() * 60 + ist.getUTCMinutes();
