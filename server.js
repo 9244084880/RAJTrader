@@ -467,7 +467,7 @@ function updateOptionMetrics(token, tick) {
   if(!row||!/CE$|PE$/.test(row.symbol||""))return;
   const underlying=["NIFTY","BANKNIFTY","SENSEX"].includes(row.name)?row.name:(row.exch_seg==="MCX"?normalizeMcxName(row.name,row.symbol):null);
   if(!underlying||!state.optionMetrics[underlying])return;
-  const values={ceVolume:0,peVolume:0,cePreviousOI:0,pePreviousOI:0,ceOI:0,peOI:0,ceChangeOI:0,peChangeOI:0,ceOiBaselineCount:0,peOiBaselineCount:0,ceOiQuoteCount:0,peOiQuoteCount:0,ceVolumeQuoteCount:0,peVolumeQuoteCount:0,ceFreshContracts:0,peFreshContracts:0,ceAvgPrice:null,peAvgPrice:null,atmStrike:null,ceAtmLtp:null,peAtmLtp:null,ceAtmAvg:null,peAtmAvg:null,ceAtmAvgStatus:"NO_AVG",peAtmAvgStatus:"NO_AVG",ceAvgPriceWeighted:0,peAvgPriceWeighted:0,ceAvgWeight:0,peAvgWeight:0,liveContracts:0,totalSubscribedContracts:0,oiCoverage:0,volumeCoverage:0,oldestOptionTickAgeSeconds:null};
+  const values={ceVolume:0,peVolume:0,cePreviousOI:0,pePreviousOI:0,ceOI:0,peOI:0,ceChangeOI:0,peChangeOI:0,ceMatchedCurrentOI:0,peMatchedCurrentOI:0,ceOiBaselineCount:0,peOiBaselineCount:0,ceOiQuoteCount:0,peOiQuoteCount:0,ceVolumeQuoteCount:0,peVolumeQuoteCount:0,ceFreshContracts:0,peFreshContracts:0,ceAvgPrice:null,peAvgPrice:null,atmStrike:null,ceAtmLtp:null,peAtmLtp:null,ceAtmAvg:null,peAtmAvg:null,ceAtmAvgStatus:"NO_AVG",peAtmAvgStatus:"NO_AVG",ceAvgPriceWeighted:0,peAvgPriceWeighted:0,ceAvgWeight:0,peAvgWeight:0,liveContracts:0,totalSubscribedContracts:0,oiCoverage:0,volumeCoverage:0,oldestOptionTickAgeSeconds:null};
   const expiryWanted=(state.markets[underlying]||{}).optionsExpiry||null,now=Date.now();
   for(const [key,quote] of tickByToken.entries()){
     const instrument=instrumentByToken.get(key);
@@ -487,12 +487,24 @@ function updateOptionMetrics(token, tick) {
     const oiRaw=quote.open_interest??quote.oi??quote.openInterest??quote.opnInterest,oi=oiRaw===undefined||oiRaw===null||oiRaw===""?null:Number(oiRaw),baseline=previousCloseOiByToken.get(key);
     // Current OI is independent of the historical baseline; never hide valid live OI while baseline loads.
     if(oi!==null&&Number.isFinite(oi)&&oi>=0){values[side+"OiQuoteCount"]++;values[side+"OI"]+=oi;}
-    if(oi!==null&&Number.isFinite(oi)&&oi>=0&&Number.isFinite(baseline)){values[side+"PreviousOI"]+=baseline;values[side+"OiBaselineCount"]++;}
+    // Change OI must compare the same contracts on both sides of the subtraction.
+    // This prevents partial MCX baselines from producing inflated/incorrect change-OI totals.
+    if(oi!==null&&Number.isFinite(oi)&&oi>=0&&Number.isFinite(baseline)){
+      values[side+"PreviousOI"]+=baseline;
+      values[side+"MatchedCurrentOI"]+=oi;
+      values[side+"OiBaselineCount"]++;
+    }
     const avgRaw=Number(quote.average_traded_price??quote.avg_traded_price??quote.averageTradedPrice??quote.avg_price??quote.avgPrice??0),avgPrice=avgRaw>0?avgRaw/100:null;
     if(avgPrice&&volume!==null&&volume>0){values[side+"AvgPriceWeighted"]+=avgPrice*volume;values[side+"AvgWeight"]+=volume;}
     values.liveContracts++;
   }
-  for(const side of ["ce","pe"]){values[side+"ChangeOI"]=values[side+"OI"]-values[side+"PreviousOI"];const weight=values[side+"AvgWeight"];values[side+"AvgPrice"]=weight>0?values[side+"AvgPriceWeighted"]/weight:null;delete values[side+"AvgPriceWeighted"];delete values[side+"AvgWeight"];}
+  for(const side of ["ce","pe"]){
+    values[side+"ChangeOI"]=values[side+"MatchedCurrentOI"]-values[side+"PreviousOI"];
+    delete values[side+"MatchedCurrentOI"];
+    const weight=values[side+"AvgWeight"];
+    values[side+"AvgPrice"]=weight>0?values[side+"AvgPriceWeighted"]/weight:null;
+    delete values[side+"AvgPriceWeighted"];delete values[side+"AvgWeight"];
+  }
   values.totalSubscribedContracts=(optionSubscriptionsByMarket.get(underlying)||[]).length;
   values.freshContracts=values.ceFreshContracts+values.peFreshContracts;
   values.oiCoverage=values.ceOiBaselineCount+values.peOiBaselineCount;values.volumeCoverage=values.ceVolumeQuoteCount+values.peVolumeQuoteCount;
@@ -888,9 +900,12 @@ const server = http.createServer(async (req, res) => {
   if (pathname === "/api/paper" && req.method === "GET") {
     const open = paperPositions.filter(p => p.status === "OPEN").map(p => {
       const tick = tickByToken.get(p.token);
-      const ltp = tick && Number(tick.last_traded_price) > 0 ? Number(tick.last_traded_price) / 100 : null;
+      const tickAt = optionTickAtByToken.get(String(p.token));
+      const ageSeconds = tickAt ? Math.max(0, Math.floor((Date.now() - tickAt) / 1000)) : null;
+      const quoteFresh = ageSeconds !== null && ageSeconds <= 15 && state.websocket === "connected";
+      const ltp = quoteFresh && tick && Number(tick.last_traded_price) > 0 ? Number(tick.last_traded_price) / 100 : null;
       const pnl = ltp === null ? null : (p.action === "BUY" ? ltp - p.entryPrice : p.entryPrice - ltp) * p.quantity;
-      return { ...p, ltp, pnl };
+      return { ...p, ltp, pnl, quoteAgeSeconds:ageSeconds, quoteFresh };
     });
     const closed = paperPositions.filter(p => p.status === "CLOSED").slice().reverse();
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -971,8 +986,10 @@ const server = http.createServer(async (req, res) => {
       const pos = paperPositions.find(p => p.id === input.id && p.status === "OPEN");
       if (!pos) throw new Error("Open paper position nahi mili.");
       const tick = tickByToken.get(pos.token);
-      const exitPrice = tick && Number(tick.last_traded_price) > 0 ? Number(tick.last_traded_price)/100 : null;
-      if (!(exitPrice > 0)) throw new Error("Exit ke liye latest live LTP available nahi hai.");
+      const tickAt = optionTickAtByToken.get(String(pos.token));
+      const quoteFresh = tickAt && Date.now() - tickAt <= 15000 && state.websocket === "connected";
+      const exitPrice = quoteFresh && tick && Number(tick.last_traded_price) > 0 ? Number(tick.last_traded_price)/100 : null;
+      if (!(exitPrice > 0)) throw new Error("Exit ke liye fresh live LTP available nahi hai. WebSocket/option quote refresh hone ka wait karein.");
       pos.exitPrice = exitPrice;
       pos.exitAt = new Date().toISOString();
       pos.pnl = (pos.action === "BUY" ? exitPrice-pos.entryPrice : pos.entryPrice-exitPrice) * pos.quantity;
