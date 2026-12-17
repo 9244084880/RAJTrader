@@ -524,7 +524,10 @@ function updateOptionMetrics(token, tick) {
   if(spot>0){const candidates=[];
     for(const [key,quote] of tickByToken.entries()){const instrument=instrumentByToken.get(key);if(!instrument||!/CE$|PE$/.test(instrument.symbol||""))continue;
       const name=["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)?instrument.name:(instrument.exch_seg==="MCX"?normalizeMcxName(instrument.name,instrument.symbol):null);
-      if(name!==underlying||(expiryWanted&&instrument.expiry!==expiryWanted))continue;const strike=Number(instrument.strike)/100;if(Number.isFinite(strike)&&strike>0)candidates.push({quote,instrument,strike});}
+      if(name!==underlying||(expiryWanted&&instrument.expiry!==expiryWanted))continue;
+      const stamp=optionTickAtByToken.get(key),age=stamp?Math.max(0,Math.floor((now-stamp)/1000)):null;
+      if(age===null||age>15||state.websocket!=="connected")continue;
+      const strike=Number(instrument.strike)/100;if(Number.isFinite(strike)&&strike>0)candidates.push({quote,instrument,strike});}
     if(candidates.length){const strike=[...new Set(candidates.map(x=>x.strike))].sort((a,b)=>Math.abs(a-spot)-Math.abs(b-spot))[0];values.atmStrike=strike;
       for(const x of candidates.filter(x=>x.strike===strike)){const side=x.instrument.symbol.endsWith("CE")?"ce":"pe",l=Number(x.quote.last_traded_price??x.quote.lastTradedPrice??0),check=optionAverageCheck(x.quote);values[side+"AtmLtp"]=l>0?l/100:null;values[side+"AtmAvg"]=check.status==="OUT_OF_RANGE"?null:check.avg;values[side+"AtmAvgStatus"]=check.status;}}
   }
@@ -708,15 +711,17 @@ function optionChainSnapshot(market) {
     const rawOiValue=quote.open_interest??quote.oi??quote.openInterest??quote.opnInterest;
     const rawOi=rawOiValue===undefined||rawOiValue===null||rawOiValue===""?NaN:Number(rawOiValue);
     const baseline=previousCloseOiByToken.get(token);
-    const ltp=Number.isFinite(rawLtp)&&rawLtp>0?rawLtp/100:null;
-    const oi=Number.isFinite(rawOi)&&rawOi>=0?rawOi:null;
+    const live=ageSeconds!==null&&ageSeconds<=15&&state.websocket==="connected";
+    const ltp=live&&Number.isFinite(rawLtp)&&rawLtp>0?rawLtp/100:null;
+    const oi=live&&Number.isFinite(rawOi)&&rawOi>=0?rawOi:null;
     rows.push({token,symbol:instrument.symbol,strike:Number(instrument.strike)/100,side:String(instrument.symbol).endsWith("CE")?"CE":"PE",
       expiry:instrument.expiry,exchange:instrument.exch_seg,ltp,
-      avgPrice:avgCheck.avg,avgStatus:avgCheck.status,dayHigh:avgCheck.high,dayLow:avgCheck.low,
-      volume:Number.isFinite(rawVolume)&&rawVolume>=0?rawVolume:null,oi,
-      previousOi:Number.isFinite(baseline)?baseline:null,
-      changeOi:Number.isFinite(baseline)&&oi!==null?oi-baseline:null,
-      ageSeconds,live:ageSeconds!==null&&ageSeconds<=15&&state.websocket==="connected",
+      avgPrice:live?avgCheck.avg:null,avgStatus:live?avgCheck.status:"STALE",
+      dayHigh:live?avgCheck.high:null,dayLow:live?avgCheck.low:null,
+      volume:live&&Number.isFinite(rawVolume)&&rawVolume>=0?rawVolume:null,oi,
+      previousOi:live&&Number.isFinite(baseline)?baseline:null,
+      changeOi:live&&Number.isFinite(baseline)&&oi!==null?oi-baseline:null,
+      ageSeconds,live,
       exchangeTimestamp:quote.exchange_timestamp||quote.exchangeTimestamp||null});
   }
   rows.sort((a,b)=>a.strike-b.strike||(a.side==="CE"?-1:1));
