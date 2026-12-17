@@ -433,7 +433,7 @@ async function rajRefresh(){
    setText(prefix+"VolRatio",ratioText(o.ceVolume,o.peVolume));
    const cePrevReady=Number(o.ceOiBaselineCount||0), pePrevReady=Number(o.peOiBaselineCount||0);
    setPair(prefix+"PrevOi",cePrevReady?fmt(o.cePreviousOI):"—",pePrevReady?fmt(o.pePreviousOI):"—",o.cePreviousOI,o.pePreviousOI);
-   let prevRatio="Waiting for previous-session OI baseline";
+   let prevRatio=o.oiBaselineStatus==="UNAVAILABLE"?"BASELINE UNAVAILABLE · broker history did not return prior OI":o.oiBaselineStatus==="PARTIAL"?"PARTIAL BASELINE · only matched contracts shown":"Waiting for previous-session OI baseline";
    if(cePrevReady>0&&pePrevReady>0){
      const ca=Number(o.cePreviousOI||0),pa=Number(o.pePreviousOI||0);
      prevRatio=ca>pa?"CE higher · "+(pa? (ca/pa).toFixed(2)+"×":"PE baseline is zero"):pa>ca?"PE higher · "+(ca?(pa/ca).toFixed(2)+"×":"CE baseline is zero"):"Equal · 1.00×";
@@ -445,7 +445,7 @@ async function rajRefresh(){
    setText(prefix+"OiRatio",ceOiQuotes>0&&peOiQuotes>0?ratioText(o.ceOI,o.peOI):"Live OI field unavailable · checking broker feed");
    const ceReady=Number(o.ceOiBaselineCount||0), peReady=Number(o.peOiBaselineCount||0);
    setPair(prefix+"OiChange",ceReady?fmt(o.ceChangeOI):"—",peReady?fmt(o.peChangeOI):"—",o.ceChangeOI,o.peChangeOI,"sign");
-   let oiChangeRatioText="Waiting for previous-session OI baseline";
+   let oiChangeRatioText=o.oiBaselineStatus==="UNAVAILABLE"?"BASELINE UNAVAILABLE · Change OI withheld":o.oiBaselineStatus==="PARTIAL"?"PARTIAL BASELINE · matched contracts only":"Waiting for previous-session OI baseline";
    if(ceReady>0 && peReady>0){
      const ceMagnitude=Math.abs(Number(o.ceChangeOI||0)), peMagnitude=Math.abs(Number(o.peChangeOI||0));
      if(ceMagnitude>peMagnitude) oiChangeRatioText="CE higher · "+(peMagnitude?(ceMagnitude/peMagnitude).toFixed(2)+"×":"PE change is zero");
@@ -455,7 +455,7 @@ async function rajRefresh(){
    }
    setText(prefix+"OiChangeRatio",oiChangeRatioText+(freshness.optionsLive?" · live option ticks":(s.websocket!=="connected"?" · WebSocket "+s.websocket+(freshness.optionAgeSeconds!=null?" · last option tick "+freshness.optionAgeSeconds+"s ago":""):(freshness.optionAgeSeconds!=null?" · option feed stale ("+freshness.optionAgeSeconds+"s)":" · waiting for option ticks"))));
    const fresh=Number(o.ceFreshContracts||0)+Number(o.peFreshContracts||0),vol=Number(o.volumeCoverage||0),oiCount=Number(o.oiCoverage||0),oiQuotes=ceOiQuotes+peOiQuotes,total=Number(o.totalSubscribedContracts||0);
-   setText(prefix+"Coverage","ATM ±5 subscribed contracts: "+total+" · fresh ticks ≤15s: "+fresh+"/"+total+" · volume fields: "+vol+"/"+total+" · live OI fields: "+oiQuotes+"/"+total+" · OI + previous-close matched: "+oiCount+"/"+total);
+   setText(prefix+"Coverage","ATM ±5 subscribed contracts: "+total+" · fresh ticks ≤15s: "+fresh+"/"+total+" · volume fields: "+vol+"/"+total+" · live OI fields: "+oiQuotes+"/"+total+" · OI + previous-close matched: "+oiCount+"/"+total+" · baseline: "+(o.oiBaselineStatus||"LOADING"));
 
   }
   const selected=document.getElementById("chainMarketSelect")?.value||"NIFTY";
