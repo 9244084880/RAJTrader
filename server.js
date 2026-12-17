@@ -531,7 +531,22 @@ function updateOptionMetrics(token, tick) {
     if(candidates.length){const strike=[...new Set(candidates.map(x=>x.strike))].sort((a,b)=>Math.abs(a-spot)-Math.abs(b-spot))[0];values.atmStrike=strike;
       for(const x of candidates.filter(x=>x.strike===strike)){const side=x.instrument.symbol.endsWith("CE")?"ce":"pe",l=Number(x.quote.last_traded_price??x.quote.lastTradedPrice??0),check=optionAverageCheck(x.quote);values[side+"AtmLtp"]=l>0?l/100:null;values[side+"AtmAvg"]=check.status==="OUT_OF_RANGE"?null:check.avg;values[side+"AtmAvgStatus"]=check.status;}}
   }
-  state.optionMetrics[underlying]=values;if(values.liveContracts>0)state.lastOptionTickAt[underlying]=state.lastTickAt;
+  state.optionMetrics[underlying]=values;
+  // Record the newest actual option-contract tick for this market/expiry.
+  // Do not copy the global lastTickAt: another market's tick (or a status poll
+  // reprocessing a cached quote) must never make this option chain look live.
+  let newestOptionTickAt = 0;
+  for (const [key] of tickByToken.entries()) {
+    const instrument = instrumentByToken.get(key);
+    if (!instrument || !/CE$|PE$/.test(instrument.symbol || "")) continue;
+    const marketName = ["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)
+      ? instrument.name
+      : (instrument.exch_seg === "MCX" ? normalizeMcxName(instrument.name, instrument.symbol) : null);
+    if (marketName !== underlying || (expiryWanted && instrument.expiry !== expiryWanted)) continue;
+    const tickAt = optionTickAtByToken.get(key) || 0;
+    if (tickAt > newestOptionTickAt) newestOptionTickAt = tickAt;
+  }
+  if (newestOptionTickAt > 0) state.lastOptionTickAt[underlying] = new Date(newestOptionTickAt).toISOString();
 }
 function normalizeMcxName(value, symbol) {
   const name = (String(value || "") + " " + String(symbol || "")).toUpperCase().replace(/[^A-Z0-9]/g, "");
