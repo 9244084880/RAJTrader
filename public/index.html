@@ -507,7 +507,13 @@ async function refreshOptionChain(){
  }catch(e){document.getElementById("chainFeedNote").textContent="Option chain error: "+e.message;}
 }
 document.getElementById("chainMarketSelect")?.addEventListener("change",()=>{rajRefresh();refreshOptionChain();});
-rajRefresh();refreshOptionChain();setInterval(rajRefresh,3000);setInterval(refreshOptionChain,2000);
+let statusRefreshBusy=false, chainRefreshBusy=false;
+async function safeStatusRefresh(){if(statusRefreshBusy||document.hidden)return;statusRefreshBusy=true;try{await rajRefresh();}finally{statusRefreshBusy=false;}}
+async function safeChainRefresh(){if(chainRefreshBusy||document.hidden)return;chainRefreshBusy=true;try{await refreshOptionChain();}finally{chainRefreshBusy=false;}}
+safeStatusRefresh();safeChainRefresh();
+setInterval(safeStatusRefresh,1000);
+setInterval(safeChainRefresh,1500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){safeStatusRefresh();safeChainRefresh();}});
 
 async function paperRequest(url,body){
  const r=await fetch(url,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined,cache:"no-store"});
