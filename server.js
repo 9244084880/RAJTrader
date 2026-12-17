@@ -26,6 +26,7 @@ const INDEXES = [
 const tickByToken = new Map();
 const optionTickAtByToken = new Map();
 const previousCloseOiByToken = new Map();
+const failedOiBaselineTokens = new Set();
 const mcxPreviousCloseByToken = new Map();
 const mcxCloseLoadInFlight = new Set();
 const oiBaselineQueue = [];
@@ -436,6 +437,7 @@ async function runOiBaselineQueue() {
           const previous = valid[0];
           if (previous) {
             previousCloseOiByToken.set(item.token, Number(previous.oi));
+            failedOiBaselineTokens.delete(item.token);
             oiBaselineStats.loaded++;
             oiBaselineStats.lastLoadedAt = new Date().toISOString();
             oiBaselineStats.lastError = null;
@@ -452,6 +454,7 @@ async function runOiBaselineQueue() {
         }
       }
       if (!loaded) {
+        failedOiBaselineTokens.add(item.token);
         oiBaselineStats.failed++;
         console.error("Previous-close OI baseline unavailable for", item.exchange, item.token, oiBaselineStats.lastError);
       }
@@ -508,6 +511,14 @@ function updateOptionMetrics(token, tick) {
   values.totalSubscribedContracts=(optionSubscriptionsByMarket.get(underlying)||[]).length;
   values.freshContracts=values.ceFreshContracts+values.peFreshContracts;
   values.oiCoverage=values.ceOiBaselineCount+values.peOiBaselineCount;values.volumeCoverage=values.ceVolumeQuoteCount+values.peVolumeQuoteCount;
+  values.oiBaselineFailedContracts=0;
+  for(const [key] of tickByToken.entries()){
+    const instrument=instrumentByToken.get(key);
+    if(!instrument||!/CE$|PE$/.test(instrument.symbol||""))continue;
+    const marketName=["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)?instrument.name:(instrument.exch_seg==="MCX"?normalizeMcxName(instrument.name,instrument.symbol):null);
+    if(marketName===underlying&&(!expiryWanted||instrument.expiry===expiryWanted)&&failedOiBaselineTokens.has(String(key)))values.oiBaselineFailedContracts++;
+  }
+  values.oiBaselineStatus=values.oiCoverage>0?(values.oiBaselineFailedContracts>0?"PARTIAL":"AVAILABLE"):(values.oiBaselineFailedContracts>0?"UNAVAILABLE":(oiBaselineQueue.length>0||oiBaselineWorkerRunning?"LOADING":"UNAVAILABLE"));
   const spot=Number((state.markets[underlying]||{}).ltp||0);
   if(spot>0){const candidates=[];
     for(const [key,quote] of tickByToken.entries()){const instrument=instrumentByToken.get(key);if(!instrument||!/CE$|PE$/.test(instrument.symbol||""))continue;
