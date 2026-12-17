@@ -476,7 +476,11 @@ function updateOptionMetrics(token, tick) {
     if(instrumentUnderlying!==underlying||(expiryWanted&&instrument.expiry!==expiryWanted))continue;
     const side=instrument.symbol.endsWith("CE")?"ce":"pe";values.totalSubscribedContracts++;
     const stamp=optionTickAtByToken.get(key);
-    if(stamp){const age=Math.max(0,Math.floor((now-stamp)/1000));values.oldestOptionTickAgeSeconds=values.oldestOptionTickAgeSeconds===null?age:Math.max(values.oldestOptionTickAgeSeconds,age);if(age<=15)values[side+"FreshContracts"]++;}
+    const age=stamp?Math.max(0,Math.floor((now-stamp)/1000)):null;
+    values.oldestOptionTickAgeSeconds=age===null?values.oldestOptionTickAgeSeconds:(values.oldestOptionTickAgeSeconds===null?age:Math.max(values.oldestOptionTickAgeSeconds,age));
+    // Never include cached/stale option quotes in totals advertised as live.
+    if(age===null||age>15) continue;
+    values[side+"FreshContracts"]++;
     const volumeRaw=quote.volume_trade_for_the_day??quote.vol_traded??quote.volume??quote.volumeTradeForTheDay??quote.tradeVolume;
     const volume=volumeRaw===undefined||volumeRaw===null||volumeRaw===""?null:Number(volumeRaw);
     if(volume!==null&&Number.isFinite(volume)&&volume>=0){values[side+"Volume"]+=volume;values[side+"VolumeQuoteCount"]++;}
@@ -490,6 +494,7 @@ function updateOptionMetrics(token, tick) {
   }
   for(const side of ["ce","pe"]){values[side+"ChangeOI"]=values[side+"OI"]-values[side+"PreviousOI"];const weight=values[side+"AvgWeight"];values[side+"AvgPrice"]=weight>0?values[side+"AvgPriceWeighted"]/weight:null;delete values[side+"AvgPriceWeighted"];delete values[side+"AvgWeight"];}
   values.totalSubscribedContracts=(optionSubscriptionsByMarket.get(underlying)||[]).length;
+  values.freshContracts=values.ceFreshContracts+values.peFreshContracts;
   values.oiCoverage=values.ceOiBaselineCount+values.peOiBaselineCount;values.volumeCoverage=values.ceVolumeQuoteCount+values.peVolumeQuoteCount;
   const spot=Number((state.markets[underlying]||{}).ltp||0);
   if(spot>0){const candidates=[];
@@ -722,6 +727,12 @@ function optionTickDiagnostics() {
   return result;
 }
 function publicStatus() {
+  // Re-evaluate cached quotes on every status request; stale quotes must age out without waiting for another tick.
+  for (const name of Object.keys(state.optionMetrics)) {
+    const tokens = optionSubscriptionsByMarket.get(name) || [];
+    const token = tokens.find(value => tickByToken.has(String(value)));
+    if (token) updateOptionMetrics(String(token), tickByToken.get(String(token)));
+  }
   const lastTickMs = state.lastTickAt ? Date.parse(state.lastTickAt) : 0;
   const tickAgeSeconds = lastTickMs ? Math.max(0, Math.round((Date.now() - lastTickMs) / 1000)) : null;
   const feedFresh = tickAgeSeconds !== null && tickAgeSeconds <= 15 && state.websocket === "connected";

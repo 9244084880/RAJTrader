@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>RAJTrader — Market Pulse</title>
+  <style>
+    :root{color-scheme:dark;--bg:#08111f;--panel:#111d2e;--line:#26364d;--muted:#91a2b9;--text:#edf4ff;--blue:#4da3ff;--green:#27c58b;--red:#ff6b78}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% -10%,#17365a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+    main{max-width:900px;margin:auto;padding:22px 16px 44px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top-actions{display:flex;align-items:center;gap:8px}.brand{font-size:24px;font-weight:800;letter-spacing:.4px}.brand span{color:var(--blue)}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--muted);font-size:12px}.refresh-btn{border:1px solid #287cbd;background:#12365a;color:#dceeff;border-radius:24px;padding:8px 13px;font:600 13px system-ui;white-space:nowrap;cursor:pointer}.refresh-btn:disabled{opacity:.65;cursor:wait}.refresh-btn:focus-visible{outline:2px solid var(--blue);outline-offset:3px}@media(max-width:420px){.top-actions{gap:5px}.refresh-btn{padding:7px 9px;font-size:12px}.pill{padding:6px 8px;font-size:11px}}
+    h1{font-size:26px;margin:28px 0 6px}.sub{color:var(--muted);margin:0 0 20px}.notice{background:#17283d;border:1px solid #315174;border-radius:14px;padding:14px 15px;margin:18px 0}.notice strong{display:block;margin-bottom:5px}.notice p{color:#b6c7dc;margin:0;font-size:13px;line-height:1.5}
+    .section{display:flex;justify-content:space-between;align-items:center;margin:25px 0 12px}.section h2{font-size:17px;margin:0}.section small{color:var(--muted)}
+    .markets{display:grid;grid-template-columns:1fr;gap:12px}.market{background:linear-gradient(145deg,#14243a,#101a2a);border:1px solid var(--line);border-radius:15px;padding:15px;min-height:125px}.market h3{margin:0 0 14px;font-size:17px}.card-analysis{border-top:1px solid #ffffff22;margin-top:14px;padding-top:4px}.card-analysis label{display:block;color:#c4d5ed;font-size:12px;margin-top:11px}.card-analysis b{display:block;font-size:17px;margin-top:4px;overflow-wrap:anywhere}.card-analysis .ratio{font-size:13px;color:#ffd166;margin-top:3px}.status{font-size:12px;color:#ffc66d}.value{font-size:20px;font-weight:700;color:#9aabc1}.hint{font-size:11px;color:var(--muted);margin-top:7px}
+    .metrics{display:grid;grid-template-columns:1fr;gap:12px}.metric{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}.metric h3{margin:0 0 12px;font-size:16px}.metric label{display:block;color:var(--muted);font-size:12px;margin-top:11px}.metric b{display:block;font-size:19px;margin-top:4px;overflow-wrap:anywhere}.metric .ratio{font-size:14px;color:#78bdff;margin-top:3px}.empty{color:#a6b6cb;font-size:13px}
+    footer{margin-top:26px;color:#73859d;font-size:12px;line-height:1.6;text-align:center}
+    @media(min-width:650px){.markets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+  
+    /* Colourful RAJTrader theme */
+    body{background:radial-gradient(ellipse at 10% 0%,#153e72 0,transparent 38%),radial-gradient(ellipse at 100% 35%,#3b185e 0,transparent 32%),linear-gradient(145deg,#071426,#10152d 58%,#091b2b)}
+    .brand span{background:linear-gradient(90deg,#38bdf8,#a78bfa,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .pill{border-color:#287b68;background:linear-gradient(90deg,#103c3b,#152d48);color:#70f0c0}
+    .notice{background:linear-gradient(120deg,#123d60,#26305b 65%,#35234e);border-color:#3979a7;box-shadow:0 8px 26px #0004}
+    .market{box-shadow:0 8px 20px #0003;transition:transform .2s ease}
+    .market:nth-child(1){background:linear-gradient(145deg,#123d68,#102844);border-color:#287fc0}
+    .market:nth-child(2){background:linear-gradient(145deg,#49306f,#211d48);border-color:#8061bd}
+    .market:nth-child(3){background:linear-gradient(145deg,#07564f,#12352f);border-color:#229b83}
+    .market:nth-child(4){background:linear-gradient(145deg,#70431d,#342719);border-color:#b87937}
+    .market:nth-child(5){background:linear-gradient(145deg,#6a2949,#351e39);border-color:#b65382}
+    .market h3{color:#f2f7ff}.market .value{color:#fff;font-size:22px}.market .status{color:#ffd27b}
+    .metric{box-shadow:0 8px 22px #0003}
+    .metric:nth-child(1){background:linear-gradient(145deg,#123e66,#12233c);border-color:#347fc0}
+    .metric:nth-child(2){background:linear-gradient(145deg,#492f70,#251d48);border-color:#8664c4}
+    .metric:nth-child(3){background:linear-gradient(145deg,#07594f,#12372f);border-color:#249b83}
+    .metric:nth-child(4){background:linear-gradient(145deg,#70431d,#362719);border-color:#b87937}
+    .metric:nth-child(5){background:linear-gradient(145deg,#682b4a,#351f3b);border-color:#b65382}
+    .metric h3{color:#fff;font-size:17px}.metric label{color:#c4d5ed}.metric b{color:#fff}.metric .ratio{color:#7de5c2}.empty{color:#d1d9e8}
+    .section h2{color:#f5f8ff}.section small{color:#a8c4e6}
+    footer{color:#9aabc4}
+    @media(hover:hover){.market:hover,.metric:hover{transform:translateY(-2px)}}
+
+  
+.avg-higher{color:#22d68a!important}.avg-lower{color:#ff6577!important}\n.pair .ce.is-higher,.pair .pe.is-higher{color:#22d68a!important}.pair .ce.is-lower,.pair .pe.is-lower{color:#ff6577!important}.pair .ce.is-positive,.pair .pe.is-positive{color:#22d68a!important}.pair .ce.is-negative,.pair .pe.is-negative{color:#ff6577!important}
+/* Classic trading-terminal green/red */
+.market{background:linear-gradient(145deg,#102b2b,#101d2a)!important;border:1px solid #245b4a!important}
+.market:nth-child(even){background:linear-gradient(145deg,#30202a,#171d2b)!important;border-color:#633847!important}
+.metric{background:linear-gradient(145deg,#102b2b,#101d2a)!important;border:1px solid #245b4a!important}
+.metric:nth-child(even){background:linear-gradient(145deg,#30202a,#171d2b)!important;border-color:#633847!important}
+.pair{display:flex!important;align-items:stretch;gap:12px;flex-wrap:wrap}.pair .ce,.pair .pe{display:inline-flex;align-items:center;justify-content:center;min-width:112px;min-height:42px;padding:7px 12px;border:1px solid currentColor;border-radius:9px;background:rgba(0,0,0,.20);box-sizing:border-box}.pair i{display:block;width:2px;min-height:42px;align-self:center;background:#91a4ba;border-radius:2px;font-size:0;color:transparent;margin:0 2px}
+.pair .ce{color:#22d68a}.pair .pe{color:#ff6577}.pair i{font-style:normal;color:#9aabc1;font-size:15px}\n.pair i{display:none!important}
+.metric .ratio{color:#ffd166}
+.market .value.up,.market .status.up{color:#22d68a!important}
+.market .value.down,.market .status.down{color:#ff6577!important}
+.market .status{color:#b8c5d6!important}
+.strike-avg{margin-top:18px;padding-top:14px;border-top:1px solid #344258}
+.strike-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#e8f1ff}
+.strike-head b{font-size:18px}
+.strike-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.strike-ce,.strike-pe{padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.strike-ce{background:rgba(0,170,115,.13);border:1px solid #159b70}
+.strike-pe{background:rgba(230,70,100,.13);border:1px solid #c64e68}
+.strike-ce h4,.strike-pe h4{margin:0 0 5px;font-size:15px}
+.strike-ce h4,.strike-ce> b{color:#22d68a}.strike-pe h4,.strike-pe> b{color:#ff6577}
+.strike-grid small{color:#b8c5d6;font-size:12px}
+.strike-grid b{font-size:18px;overflow-wrap:anywhere}
+.avg-signal{font-size:12px;font-weight:700;min-height:18px;color:#ffd166}
+.avg-signal.above{color:#22d68a}.avg-signal.below{color:#ff6577}
+
+.pill{color:#22d68a!important;border-color:#22a875!important;background:#102c26!important}
+
+/* User-approved two-column CE/PE trading-card layout */
+.market{padding:17px!important;min-height:0!important}
+.market-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.market-head h3{margin:0 0 5px!important}
+.expiry-tag{font-size:11px;padding:5px 8px;border-radius:7px;background:#293c78;border:1px solid #5067a5;color:#e3ecff;white-space:nowrap}
+.market-price{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:8px 0 14px;flex-wrap:wrap}
+.market-price>b{font-size:26px;color:#fff}
+.market-price>span{font-size:12px;color:#b8c5d6}.market-price>span.up{color:#20d99a;font-weight:700}.market-price>span.down{color:#ff7187;font-weight:700}.market-price>span.flat{color:#b8c5d6}
+.market-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.data-row{grid-column:1/-1;border-top:1px solid #ffffff25;padding-top:11px}
+.data-row h4{margin:0 0 8px;font-size:13px;color:#c4d5ed;font-weight:600}
+.pair-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ce-box,.pe-box{min-width:0;border-radius:11px;padding:10px 8px;display:flex;flex-direction:column;gap:7px}
+.ce-box{background:#003d2c;border:1px solid #12b981;color:#20d99a}
+.pe-box{background:#451d2b;border:1px solid #e45a78;color:#ff7187}
+.ce-box span,.pe-box span{font-size:11px;font-weight:800;letter-spacing:.4px}
+.ce-box b,.pe-box b{font-size:clamp(14px,3.7vw,19px);overflow-wrap:anywhere;line-height:1.25}
+.data-row .ratio{font-size:12px;color:#ffd166;margin-top:7px}
+@media(min-width:650px){.markets{grid-template-columns:repeat(2,minmax(0,1fr))}.market-grid{gap:12px}}
+
+.future-avg{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 13px;padding:10px;border:1px solid #49627b;border-radius:11px;background:#07172588}
+.future-avg>div{display:flex;flex-direction:column;gap:4px;min-width:0}.future-avg small{font-size:10px;color:#b8c5d6;letter-spacing:.4px}.future-avg b{font-size:17px;overflow-wrap:anywhere;color:#fff}.future-avg em{grid-column:1/-1;font-style:normal;font-size:12px;color:#ffd166}.future-avg em.above{color:#22d68a}.future-avg em.below{color:#ff6577}
+
+.option-chain-wrap{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px}.option-chain{width:100%;border-collapse:collapse;min-width:930px;font-size:12px}.option-chain th,.option-chain td{padding:9px 7px;border-bottom:1px solid #ffffff18;text-align:right;white-space:nowrap}.option-chain th{position:sticky;top:0;background:#17283d;color:#b9cce5}.option-chain th:first-child,.option-chain td:first-child{text-align:left}.option-chain .ce{color:#35d7a0}.option-chain .pe{color:#ff8192}.option-chain tr.stale{opacity:.55}.chain-data-note{font-size:12px;color:var(--muted);margin-top:8px}.chain-preview{margin:0 0 14px;padding:12px;border:1px solid #344c68;border-radius:12px;background:#071525aa}
+.chain-title{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:9px;color:#edf4ff;font-size:12px}
+.chain-title span{color:#ffd166;font-size:11px}
+.chain-table{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chain-strike{grid-column:1/-1;grid-row:1;display:flex;justify-content:center;align-items:center;gap:12px;padding:12px;background:#1d2850;border:1px solid #5264ad;border-radius:9px;color:#e8edff}
+.chain-strike span{font-size:11px;color:#b9c7e8}.chain-strike b{font-size:20px}
+.chain-side{min-width:0;border-radius:10px;padding:9px;display:grid;gap:8px}
+.chain-side h4{margin:0;font-size:13px;text-align:center}
+.chain-side .chain-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chain-side .chain-cell{min-width:0;padding:9px 5px;border-radius:8px;text-align:center;display:grid;gap:5px}
+.chain-side .chain-cell span{font-size:10px;font-weight:800;letter-spacing:.3px}
+.chain-side .chain-cell b{font-size:clamp(14px,4vw,19px);overflow-wrap:anywhere;line-height:1.2}
+.ce-side{background:#003d2c66;border:1px solid #159b70}.ce-side h4,.ce-side .chain-cell{color:#22d68a}
+.ce-side .chain-cell{background:#003d2c;border:1px solid #159b70}
+.pe-side{background:#451d2b66;border:1px solid #c64e68}.pe-side h4,.pe-side .chain-cell{color:#ff7187}
+.pe-side .chain-cell{background:#451d2b;border:1px solid #c64e68}
+@media(max-width:380px){.chain-side{padding:6px}.chain-side .chain-cell{padding:8px 3px}.chain-side .chain-cell span{font-size:9px}}
+.chain-signals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;font-size:10px;color:#ffd166}
+.chain-signals .above{color:#22d68a}.chain-signals .below{color:#ff6577}
+
+.chain-selector-section{margin-top:30px;padding:15px;border:1px solid #38536f;border-radius:15px;background:linear-gradient(145deg,#101f35,#171b35);box-shadow:0 8px 22px #0003}.chain-select-label{display:block;color:#c4d5ed;font-size:12px;margin:0 0 6px}.chain-market-select{width:100%;padding:12px;border-radius:9px;border:1px solid #52739a;background:#0c192b;color:#edf4ff;font:inherit;margin-bottom:14px}.chain-selector-section .chain-preview{margin:0}
+
+.paper-panel{margin-top:28px;padding:16px;border:1px solid #3979a7;border-radius:15px;background:linear-gradient(145deg,#10253b,#171b35);box-shadow:0 8px 24px #0004}
+.paper-note{font-size:12px;color:#c4d5ed;line-height:1.5}
+.paper-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.paper-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#c4d5ed}
+.paper-form select,.paper-form input{width:100%;padding:11px;border:1px solid #496783;border-radius:8px;background:#0b1728;color:#fff;font:inherit}
+.paper-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.paper-actions button,.paper-exit{padding:12px;border:0;border-radius:9px;font-weight:800;color:#fff;font-size:14px}
+.paper-buy{background:#08784f}.paper-sell{background:#a72e49}.paper-exit{background:#46566c;padding:7px 10px;font-size:11px}
+.paper-message{font-size:12px;color:#ffd166;min-height:20px;margin:8px 0 15px}.paper-panel h3{font-size:14px;margin:16px 0 8px}
+.paper-summary{margin:14px 0;padding:13px;border:1px solid #287cbd;border-radius:12px;background:linear-gradient(135deg,#0b2638,#151d3b)}
+.paper-summary-title{font-size:11px;letter-spacing:.8px;color:#a9c5df;font-weight:800}
+.paper-net{font-size:28px;font-weight:900;margin:4px 0 10px;color:#22d68a}
+.paper-net.pnl-neg{color:#ff7187}
+.paper-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.paper-summary-grid>div{min-width:0;padding:8px;border-radius:8px;background:#081626}
+.paper-summary-grid small{display:block;color:#91a2b9;font-size:10px}
+.paper-summary-grid strong{display:block;margin-top:3px;font-size:14px;overflow-wrap:anywhere}
+.paper-list{display:grid;gap:8px}.paper-trade{padding:11px;border:1px solid #40536d;border-radius:9px;background:#091626;font-size:12px;display:grid;gap:5px}.paper-trade strong{color:#fff}.paper-trade .pnl-pos{color:#22d68a}.paper-trade .pnl-neg{color:#ff7187}
+@media(min-width:600px){.paper-form{grid-template-columns:repeat(3,1fr)}}
+
+/* Mobile overflow fix: keep ATM CE/PE values inside their cards */
+.chain-selector-section,
+.chain-selector-section .chain-preview,
+.chain-table,
+.chain-side,
+.chain-side .chain-pair,
+.chain-side .chain-cell {
+  min-width: 0;
+  max-width: 100%;
+}
+.chain-table {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.chain-side .chain-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.chain-side .chain-cell {
+  min-width: 0;
+  overflow: hidden;
+}
+.chain-side .chain-cell span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: clamp(9px, 2.7vw, 11px);
+  letter-spacing: 0;
+}
+.chain-side .chain-cell b {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: clamp(12px, 3.4vw, 19px);
+}
+.option-chain-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.option-chain {
+  min-width: 930px;
+}
+@media (max-width: 420px) {
+  .chain-table { gap: 7px; }
+  .chain-side { padding: 7px; }
+  .chain-side .chain-pair { gap: 5px; }
+  .chain-side .chain-cell { padding: 8px 4px; }
+}
+
+
+/* Follow-up: constrain AVG validation text inside its own mobile cell */
+.chain-side .chain-cell small,
+.chain-side .chain-cell #selectedCeAvgCheck,
+.chain-side .chain-cell #selectedPeAvgCheck {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.25;
+  font-size: clamp(9px, 2.5vw, 11px);
+  text-align: center;
+}
+.chain-side .chain-cell {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+.chain-side .chain-pair > .chain-cell {
+  flex: 1 1 0;
+}
+
+
+.expiry-stack{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:0 0 auto;min-width:0}
+.next-expiry{font-size:10px;line-height:1.2;padding:4px 7px;border-radius:7px;background:#173d35;border:1px solid #23866b;color:#8df0c7;white-space:nowrap}
+
+.expiry-select{max-width:150px;min-width:118px;padding:8px 25px 8px 9px;border-radius:8px;background:#293c78;border:1px solid #6078bd;color:#f1f5ff;font-size:12px;font-weight:700;outline:none}
+.expiry-select:disabled{opacity:.65}
+.expiry-select option{background:#14213a;color:#fff}
+@media(max-width:420px){.expiry-select{max-width:132px;min-width:112px;font-size:11px;padding:7px 20px 7px 7px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="brand">RAJ<span>Trader</span></div><div class="top-actions"><div class="pill" id="serverState">Checking server…</div><button class="refresh-btn" id="manualRefresh" type="button" aria-label="Refresh market data">↻ Refresh</button></div></div>
+  <h1>Market Pulse</h1>
+  <p class="sub">Indian markets · Angel One connection</p>
+  <div class="notice">
+    <strong id="connectionTitle">Broker connection setup required</strong>
+    <p id="connectionText">This dashboard is online, but live market data is not connected yet. No sample values are shown as live data.</p>
+  </div>
+  <div class="section"><h2>Markets</h2><small id="feedState">Checking broker feed…</small></div>
+  <div class="markets">
+    <article class="market"><div class="market-head"><div><h3>NIFTY 50</h3><div class="status" id="niftyStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><select class="expiry-select" id="niftyExpirySelect" aria-label="Select nifty option expiry"><option>Loading expiries…</option></select></div></div><div class="market-price"><b id="niftyValue">—</b><span id="niftyCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="niftyFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="niftyFutureAvg">—</b></div><em id="niftyFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
+<section class="data-row"><h4>Volume · subscribed ATM ±5 strikes</h4><div class="pair-row" id="niftyVol"><div class="ce-box"><span>CE CALL</span><b id="niftyVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="niftyVolPe">—</b></div></div><div class="ratio" id="niftyVolRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Previous OI · matched contracts</h4><div class="pair-row" id="niftyPrevOi"><div class="ce-box"><span>CE CALL</span><b id="niftyPrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="niftyPrevOiPe">—</b></div></div><div class="ratio" id="niftyPrevOiRatio">Previous-session baseline loading</div></section>
+<section class="data-row"><h4>Current OI · live broker fields</h4><div class="pair-row" id="niftyOi"><div class="ce-box"><span>CE CALL</span><b id="niftyOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="niftyOiPe">—</b></div></div><div class="ratio" id="niftyOiRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Change OI</h4><div class="pair-row" id="niftyOiChange"><div class="ce-box"><span>CE CALL</span><b id="niftyOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="niftyOiChangePe">—</b></div></div><div class="ratio" id="niftyOiChangeRatio">Waiting for previous-session OI baseline</div>
+<div class="ratio" id="niftyCoverage">ATM ±5 subscribed contracts · waiting for coverage</div></section>
+</div></article>
+    <article class="market"><div class="market-head"><div><h3>BANKNIFTY</h3><div class="status" id="bankStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><select class="expiry-select" id="bankExpirySelect" aria-label="Select bank option expiry"><option>Loading expiries…</option></select></div></div><div class="market-price"><b id="bankniftyValue">—</b><span id="bankCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="bankFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="bankFutureAvg">—</b></div><em id="bankFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
+<section class="data-row"><h4>Volume · subscribed ATM ±5 strikes</h4><div class="pair-row" id="bankVol"><div class="ce-box"><span>CE CALL</span><b id="bankVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="bankVolPe">—</b></div></div><div class="ratio" id="bankVolRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Previous OI · matched contracts</h4><div class="pair-row" id="bankPrevOi"><div class="ce-box"><span>CE CALL</span><b id="bankPrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="bankPrevOiPe">—</b></div></div><div class="ratio" id="bankPrevOiRatio">Previous-session baseline loading</div></section>
+<section class="data-row"><h4>Current OI · live broker fields</h4><div class="pair-row" id="bankOi"><div class="ce-box"><span>CE CALL</span><b id="bankOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="bankOiPe">—</b></div></div><div class="ratio" id="bankOiRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Change OI</h4><div class="pair-row" id="bankOiChange"><div class="ce-box"><span>CE CALL</span><b id="bankOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="bankOiChangePe">—</b></div></div><div class="ratio" id="bankOiChangeRatio">Waiting for previous-session OI baseline</div>
+<div class="ratio" id="bankCoverage">ATM ±5 subscribed contracts · waiting for coverage</div></section>
+</div></article>
+    <article class="market"><div class="market-head"><div><h3>SENSEX</h3><div class="status" id="sensexStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><select class="expiry-select" id="sensexExpirySelect" aria-label="Select sensex option expiry"><option>Loading expiries…</option></select></div></div><div class="market-price"><b id="sensexValue">—</b><span id="sensexCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="sensexFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="sensexFutureAvg">—</b></div><em id="sensexFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
+<section class="data-row"><h4>Volume · subscribed ATM ±5 strikes</h4><div class="pair-row" id="sensexVol"><div class="ce-box"><span>CE CALL</span><b id="sensexVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="sensexVolPe">—</b></div></div><div class="ratio" id="sensexVolRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Previous OI · matched contracts</h4><div class="pair-row" id="sensexPrevOi"><div class="ce-box"><span>CE CALL</span><b id="sensexPrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="sensexPrevOiPe">—</b></div></div><div class="ratio" id="sensexPrevOiRatio">Previous-session baseline loading</div></section>
+<section class="data-row"><h4>Current OI · live broker fields</h4><div class="pair-row" id="sensexOi"><div class="ce-box"><span>CE CALL</span><b id="sensexOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="sensexOiPe">—</b></div></div><div class="ratio" id="sensexOiRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Change OI</h4><div class="pair-row" id="sensexOiChange"><div class="ce-box"><span>CE CALL</span><b id="sensexOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="sensexOiChangePe">—</b></div></div><div class="ratio" id="sensexOiChangeRatio">Waiting for previous-session OI baseline</div>
+<div class="ratio" id="sensexCoverage">ATM ±5 subscribed contracts · waiting for coverage</div></section>
+</div></article>
+    <article class="market"><div class="market-head"><div><h3>CRUDEOIL MINI</h3><div class="status" id="crudeStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><select class="expiry-select" id="crudeExpirySelect" aria-label="Select crude option expiry"><option>Loading expiries…</option></select></div></div><div class="market-price"><b id="crudeValue">—</b><span id="crudeCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="crudeFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="crudeFutureAvg">—</b></div><em id="crudeFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
+<section class="data-row"><h4>Volume · subscribed ATM ±5 strikes</h4><div class="pair-row" id="crudeVol"><div class="ce-box"><span>CE CALL</span><b id="crudeVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="crudeVolPe">—</b></div></div><div class="ratio" id="crudeVolRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Previous OI · matched contracts</h4><div class="pair-row" id="crudePrevOi"><div class="ce-box"><span>CE CALL</span><b id="crudePrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="crudePrevOiPe">—</b></div></div><div class="ratio" id="crudePrevOiRatio">Previous-session baseline loading</div></section>
+<section class="data-row"><h4>Current OI · live broker fields</h4><div class="pair-row" id="crudeOi"><div class="ce-box"><span>CE CALL</span><b id="crudeOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="crudeOiPe">—</b></div></div><div class="ratio" id="crudeOiRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Change OI</h4><div class="pair-row" id="crudeOiChange"><div class="ce-box"><span>CE CALL</span><b id="crudeOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="crudeOiChangePe">—</b></div></div><div class="ratio" id="crudeOiChangeRatio">Waiting for previous-session OI baseline</div>
+<div class="ratio" id="crudeCoverage">ATM ±5 subscribed contracts · waiting for coverage</div></section>
+</div></article>
+    <article class="market"><div class="market-head"><div><h3>NATURALGAS MINI</h3><div class="status" id="gasStatus">● Awaiting broker feed</div></div><div class="expiry-stack"><select class="expiry-select" id="gasExpirySelect" aria-label="Select gas option expiry"><option>Loading expiries…</option></select></div></div><div class="market-price"><b id="gasValue">—</b><span id="gasCardChange">Day change unavailable</span></div><div class="future-avg"><div><small>FUTURE LTP</small><b id="gasFutureLtp">—</b></div><div><small>FUTURE AVG PRICE</small><b id="gasFutureAvg">—</b></div><em id="gasFutureSignal">Waiting for futures quote</em></div><div class="market-grid">
+<section class="data-row"><h4>Volume · subscribed ATM ±5 strikes</h4><div class="pair-row" id="gasVol"><div class="ce-box"><span>CE CALL</span><b id="gasVolCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="gasVolPe">—</b></div></div><div class="ratio" id="gasVolRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Previous OI · matched contracts</h4><div class="pair-row" id="gasPrevOi"><div class="ce-box"><span>CE CALL</span><b id="gasPrevOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="gasPrevOiPe">—</b></div></div><div class="ratio" id="gasPrevOiRatio">Previous-session baseline loading</div></section>
+<section class="data-row"><h4>Current OI · live broker fields</h4><div class="pair-row" id="gasOi"><div class="ce-box"><span>CE CALL</span><b id="gasOiCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="gasOiPe">—</b></div></div><div class="ratio" id="gasOiRatio">Ratio: —</div></section>
+<section class="data-row"><h4>Change OI</h4><div class="pair-row" id="gasOiChange"><div class="ce-box"><span>CE CALL</span><b id="gasOiChangeCe">—</b></div><div class="pe-box"><span>PE PUT</span><b id="gasOiChangePe">—</b></div></div><div class="ratio" id="gasOiChangeRatio">Waiting for previous-session OI baseline</div>
+<div class="ratio" id="gasCoverage">ATM ±5 subscribed contracts · waiting for coverage</div></section>
+</div></article>
+  </div>
+  <section class="chain-selector-section">
+    <div class="section"><h2>Options Chain</h2><small>ATM · selected market</small></div>
+    <label for="chainMarketSelect" class="chain-select-label">Select Market</label>
+    <select id="chainMarketSelect" class="chain-market-select">
+      <option value="NIFTY">NIFTY</option><option value="BANKNIFTY">BANKNIFTY</option><option value="SENSEX">SENSEX</option><option value="CRUDEOILM">CRUDEOIL MINI</option><option value="NATURALGASMINI">NATURALGAS MINI</option>
+    </select>
+    <div class="chain-preview">
+      <div class="chain-title"><b id="selectedChainTitle">OPTIONS CHAIN · NIFTY</b><span>ATM</span></div>
+      <div class="chain-table">
+        <div class="chain-strike"><span>ATM STRIKE PRICE</span><b id="selectedStrike">—</b></div>
+        <section class="chain-side ce-side"><h4>CE · CALL</h4><div class="chain-pair">
+          <div class="chain-cell"><span>LTP</span><b id="selectedCeLtp">—</b></div>
+          <div class="chain-cell"><span>AVG PRICE</span><b id="selectedCeAvg">—</b><small id="selectedCeAvgCheck">Awaiting range check</small></div>
+        </div></section>
+        <section class="chain-side pe-side"><h4>PE · PUT</h4><div class="chain-pair">
+          <div class="chain-cell"><span>LTP</span><b id="selectedPeLtp">—</b></div>
+          <div class="chain-cell"><span>AVG PRICE</span><b id="selectedPeAvg">—</b><small id="selectedPeAvgCheck">Awaiting range check</small></div>
+        </div></section>
+      </div>
+      <div class="chain-signals"><span id="selectedCeSignal">CE waiting for live quote</span><span id="selectedPeSignal">PE waiting for live quote</span></div>
+    </div>
+    <div class="chain-data-note" id="chainFeedNote">Waiting for option-wise broker ticks…</div>
+    <div class="option-chain-wrap"><table class="option-chain"><thead><tr><th>Strike</th><th>CE LTP</th><th>CE AVG Price</th><th>CE AVG Check</th><th>CE Tick age</th><th>CE Volume</th><th>CE OI</th><th>CE Δ OI</th><th>PE LTP</th><th>PE AVG Price</th><th>PE AVG Check</th><th>PE Tick age</th><th>PE Volume</th><th>PE OI</th><th>PE Δ OI</th></tr></thead><tbody id="optionChainRows"><tr><td colspan="15">Waiting for live option-wise data…</td></tr></tbody></table></div>
+  </section>
+
+  <section class="paper-panel" id="paperTrading">
+    <div class="section"><h2>Paper Trading</h2><small>Virtual trades · No real orders</small></div>
+    <p class="paper-note">Live option LTP par simulated trade. Angel One account mein koi order place nahi hoga.</p>
+    <div class="paper-form">
+      <label>Market<select id="paperMarket"><option value="NIFTY">NIFTY</option><option value="BANKNIFTY">BANKNIFTY</option><option value="SENSEX">SENSEX</option><option value="CRUDEOILM">CRUDEOIL MINI</option><option value="NATURALGASMINI">NATURALGAS MINI</option></select></label>
+      <label>Option<select id="paperOption"><option value="CE">CE CALL</option><option value="PE">PE PUT</option></select></label>
+      <label>Strike Price<select id="paperStrike"><option value="">Loading strikes…</option></select></label>
+      <label>Lots<select id="paperLots"><option value="1" selected>1 Lot</option><option value="2">2 Lots</option><option value="3">3 Lots</option><option value="4">4 Lots</option><option value="5">5 Lots</option><option value="6">6 Lots</option><option value="7">7 Lots</option><option value="8">8 Lots</option><option value="9">9 Lots</option><option value="10">10 Lots</option><option value="11">11 Lots</option><option value="12">12 Lots</option><option value="13">13 Lots</option><option value="14">14 Lots</option><option value="15">15 Lots</option><option value="16">16 Lots</option><option value="17">17 Lots</option><option value="18">18 Lots</option><option value="19">19 Lots</option><option value="20">20 Lots</option></select></label><label>Auto Target<select id="paperAutoTarget"><option value="10">₹10</option><option value="20">₹20</option><option value="30">₹30</option><option value="40">₹40</option></select></label>
+    </div>
+    <div class="paper-actions"><button id="paperBuy" class="paper-buy">BUY</button><button id="paperSell" class="paper-sell">SELL</button></div>
+    <div class="paper-auto-controls"><button id="paperAuto" class="paper-buy">START AUTO BUY / SELL</button><div id="paperAutoStatus" class="paper-message">Auto strategy: ITM CE + PE AVG crossover · SL ₹5 · Target selected · Trail ₹1 after target</div></div>
+    <div id="paperMessage" class="paper-message">Live option quote aane par paper trade available hoga.</div>
+    <div class="paper-summary" aria-live="polite">
+      <div class="paper-summary-title">TOTAL PROFIT / LOSS</div>
+      <div id="paperNetPnl" class="paper-net">₹0.00</div>
+      <div class="paper-summary-grid">
+        <div><small>Realized P&L</small><strong id="paperRealized">₹0.00</strong></div>
+        <div><small>Unrealized P&L</small><strong id="paperUnrealized">₹0.00</strong></div>
+        <div><small>Winning Trades</small><strong id="paperWins">0</strong></div>
+        <div><small>Losing Trades</small><strong id="paperLosses">0</strong></div>
+        <div><small>Total Closed Trades</small><strong id="paperTradeCount">0</strong></div>
+      </div>
+    </div>
+    <h3>Open Positions</h3><div id="paperOpen" class="paper-list">No open paper positions</div>
+    <h3>Closed Trade History</h3><div id="paperClosed" class="paper-list">No closed trades</div><button id="paperClearHistory" class="paper-sell" type="button">DELETE ALL PAPER HISTORY</button>
+  </section>
+  <footer>RAJTrader · CE/PE volume, OI and change in OI are shown inside each market card. Green marks the higher side and red the lower side. MCX values appear only after live MCX contracts are connected.</footer>
+</main>
+<script>
+const marketIds={NIFTY:["niftyValue","niftyStatus"],BANKNIFTY:["bankniftyValue","bankStatus"],SENSEX:["sensexValue","sensexStatus"],CRUDEOILM:["crudeValue","crudeStatus"],NATURALGASMINI:["gasValue","gasStatus"]};
+const fmt=n=>Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+function setText(id,value){const el=document.getElementById(id);if(el)el.textContent=value;}
+function setPair(id,a,b,rawA,rawB,mode="higher"){const el=document.getElementById(id);if(!el)return;const ce=el.querySelector(".ce-box b"),pe=el.querySelector(".pe-box b");if(ce)ce.textContent=a;if(pe)pe.textContent=b;if(!ce||!pe)return;ce.classList.remove("is-higher","is-lower","is-positive","is-negative");pe.classList.remove("is-higher","is-lower","is-positive","is-negative");const x=Number(rawA),y=Number(rawB);if(!Number.isFinite(x)||!Number.isFinite(y))return;if(mode==="sign"){if(x>0)ce.classList.add("is-positive");else if(x<0)ce.classList.add("is-negative");if(y>0)pe.classList.add("is-positive");else if(y<0)pe.classList.add("is-negative");}else{const ax=mode==="magnitude"?Math.abs(x):x,ay=mode==="magnitude"?Math.abs(y):y;if(ax>ay){ce.classList.add("is-higher");pe.classList.add("is-lower");}else if(ay>ax){pe.classList.add("is-higher");ce.classList.add("is-lower");}}}
+
+const expirySelectorMap={NIFTY:"niftyExpirySelect",BANKNIFTY:"bankExpirySelect",SENSEX:"sensexExpirySelect",CRUDEOILM:"crudeExpirySelect",NATURALGASMINI:"gasExpirySelect"};
+async function loadExpirySelectors(){
+ for(const [market,id] of Object.entries(expirySelectorMap)){
+  const el=document.getElementById(id); if(!el)continue;
+  try{
+   const data=await fetch("/api/expiries?market="+encodeURIComponent(market),{cache:"no-store"}).then(r=>r.json());
+   const expiries=Array.isArray(data.expiries)?data.expiries:[];
+   el.innerHTML="";
+   for(const expiry of expiries){const option=document.createElement("option");option.value=expiry;option.textContent=expiry;el.appendChild(option);}
+   if(!expiries.length){const option=document.createElement("option");option.value="";option.textContent="No expiry available";el.appendChild(option);el.disabled=true;}
+   else{el.disabled=false;el.value=data.selected&&expiries.includes(data.selected)?data.selected:expiries[0];el.dataset.current=el.value;}
+  }catch(error){el.innerHTML='<option value="">Expiry unavailable</option>';el.disabled=true;}
+ }
+}
+async function selectMarketExpiry(market,select){
+ const expiry=select.value;if(!expiry)return;
+ const previous=select.dataset.current||"";
+ select.disabled=true;
+ try{
+  const response=await fetch("/api/select-expiry",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({market,expiry})});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.message||"Expiry change failed");
+  select.dataset.current=expiry;
+  await Promise.all([rajRefresh(),refreshOptionChain()]);
+ }catch(error){
+  if(previous)select.value=previous;
+  setText("feedState","Expiry switch: "+(error.message||"failed"));
+ }finally{select.disabled=false;}
+}
+for(const [market,id] of Object.entries(expirySelectorMap)){
+ const select=document.getElementById(id);
+ if(select)select.addEventListener("change",()=>selectMarketExpiry(market,select));
+}
+
+const previousLtp={};
+async function manualRefresh(){
+ const button=document.getElementById("manualRefresh");
+ if(button?.disabled)return;
+ if(button){button.disabled=true;button.textContent="↻ Refreshing…";}
+ try{await Promise.all([rajRefresh(),refreshOptionChain()]);}
+ finally{if(button){button.disabled=false;button.textContent="↻ Refresh";}}
+}
+document.getElementById("manualRefresh")?.addEventListener("click",manualRefresh);
+loadExpirySelectors();
+async function rajRefresh(){
+ try{
+  const s=await fetch("/api/status",{cache:"no-store"}).then(r=>r.json());
+  setText("serverState",s.server==="online"?"SERVER ONLINE":"SERVER ISSUE");
+  if(!s.credentialsConfigured){setText("connectionTitle","Angel One credentials missing");setText("connectionText","Check the four secrets in Render Environment settings.");}
+  else if(s.login==="failed"){setText("connectionTitle","Angel One login failed");setText("connectionText",s.lastError||"Check Render logs.");}
+  else if(s.login==="authenticated"&&s.websocket==="connected"){setText("connectionTitle","Angel One authenticated · WebSocket connected");setText("connectionText","Instrument master: "+s.instrumentMaster+" · Subscribed tokens: "+s.subscribedTokens+" · Option contracts: "+s.optionContracts+" · Ticks: "+s.tickCount);}
+  else if(s.login==="authenticated"){setText("connectionTitle","Angel One authenticated · WebSocket "+s.websocket);setText("connectionText",s.lastError||"Broker login succeeded; waiting for a stable market-data socket.");}
+  else{setText("connectionTitle","Angel One: "+s.login);setText("connectionText",s.lastError||"Waiting for broker authentication.");}
+  setText("feedState","Live feed: "+s.feed+(s.tickAgeSeconds!=null?" · last tick "+s.tickAgeSeconds+"s ago":""));
+  for(const [name,ids] of Object.entries(marketIds)){
+   const m=s.markets&&s.markets[name];
+   const freshness=(s.marketFreshness||{})[name]||{};
+   if(m&&Number.isFinite(m.ltp)){const el=document.getElementById(ids[0]);if(el)el.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});setText(ids[1],freshness.spotLive?(name==="CRUDEOILM"||name==="NATURALGASMINI"?"● Live futures tick":"● Live spot tick"):(s.websocket!=="connected"?(freshness.spotAgeSeconds!==null&&freshness.spotAgeSeconds!==undefined?"● WebSocket "+s.websocket+" · last tick "+freshness.spotAgeSeconds+"s ago":"● WebSocket "+s.websocket+" · waiting for tick"):(freshness.spotAgeSeconds!==null&&freshness.spotAgeSeconds!==undefined?(name==="CRUDEOILM"||name==="NATURALGASMINI"?"● Futures feed stale · ":"● Spot feed stale · ")+freshness.spotAgeSeconds+"s ago":"● Waiting for this market's tick")));previousLtp[name]=m.ltp; const cardKey=name==="BANKNIFTY"?"bank":name==="CRUDEOILM"?"crude":name==="NATURALGASMINI"?"gas":name.toLowerCase();const expirySelect=document.getElementById(cardKey+"ExpirySelect");if(expirySelect&&m.optionsExpiry&&expirySelect.value!==m.optionsExpiry){expirySelect.value=m.optionsExpiry;}const changeEl=document.getElementById(cardKey+"CardChange");if(changeEl){changeEl.classList.remove("up","down","flat");const effectiveChange=(m.change!==null&&m.change!==undefined&&Number.isFinite(Number(m.change)))?Number(m.change):(m.previousClose>0?Number(m.ltp)-Number(m.previousClose):null);if(effectiveChange!==null&&Number.isFinite(effectiveChange)){const ch=effectiveChange,pct=Number.isFinite(Number(m.changePercent))?Number(m.changePercent):(m.previousClose>0?ch/Number(m.previousClose)*100:0),up=ch>0,down=ch<0;changeEl.classList.add(up?"up":down?"down":"flat");changeEl.textContent=(up?"▲ +":down?"▼ ":"● ")+fmt(ch)+" ("+(pct>0?"+":"")+pct.toFixed(2)+"%)";}else{changeEl.classList.add("flat");changeEl.textContent="Change unavailable";}}
+    const key=name==="CRUDEOILM"?"crude":name==="NATURALGASMINI"?"gas":name.toLowerCase(),ticker=document.getElementById("ticker"+name);
+    if(ticker){const price=document.getElementById(key+"TickerPrice"),change=document.getElementById(key+"TickerChange"),expiry=document.getElementById(key+"Expiry");
+     if(price)price.textContent=m.ltp.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+     if(expiry&&m.expiry)expiry.textContent=m.expiry;
+     ticker.classList.remove("up","down","flat");
+     if(m.change!==null&&m.change!==undefined&&Number.isFinite(Number(m.change))){const ch=Number(m.change),pct=Number(m.changePercent||0),up=ch>=0;ticker.classList.add(up?"up":"down");if(change)change.innerHTML='<span class="arrow">'+(up?"▲":"▼")+'</span> '+(up?"+":"")+ch.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})+" ("+(up?"+":"")+pct.toFixed(2)+"%)";}
+     else{ticker.classList.add("flat");if(change)change.textContent="Change unavailable";}
+    }
+   } else{setText(ids[0],"—");setText(ids[1],"● Awaiting broker feed");}
+  }
+
+  const futureIds={NIFTY:"nifty",BANKNIFTY:"bank",SENSEX:"sensex",CRUDEOILM:"crude",NATURALGASMINI:"gas"};
+  for(const [name,prefix] of Object.entries(futureIds)){
+    const q=(s.futures||{})[name]||{};
+    setText(prefix+"FutureLtp",q.ltp!=null?fmt(q.ltp):"—");
+    setText(prefix+"FutureAvg",q.avgPrice!=null?fmt(q.avgPrice):"—");
+    const signal=document.getElementById(prefix+"FutureSignal");
+    if(signal){
+      signal.classList.remove("above","below");
+      if(Number.isFinite(Number(q.ltp))&&Number.isFinite(Number(q.avgPrice))&&Number(q.avgPrice)>0){
+        if(Number(q.ltp)>Number(q.avgPrice)){signal.textContent="LTP ABOVE FUTURE AVG";signal.classList.add("above");}
+        else if(Number(q.ltp)<Number(q.avgPrice)){signal.textContent="LTP BELOW FUTURE AVG";signal.classList.add("below");}
+        else signal.textContent="LTP = FUTURE AVG";
+      } else signal.textContent="Waiting for futures quote";
+    }
+  }
+  const all=s.optionMetrics||{};
+  for(const [name,prefix] of [["NIFTY","nifty"],["BANKNIFTY","bank"],["SENSEX","sensex"],["CRUDEOILM","crude"],["NATURALGASMINI","gas"]]){
+   const o=all[name]||{}, live=Number(o.liveContracts||0);
+   const freshness=(s.marketFreshness||{})[name]||{};
+   if(!live) {
+     setPair(prefix+"Vol","—","—",0,0); setText(prefix+"VolRatio","No fresh option quotes");
+     setPair(prefix+"PrevOi","—","—",0,0); setText(prefix+"PrevOiRatio","No fresh option quotes");
+     setPair(prefix+"Oi","—","—",0,0); setText(prefix+"OiRatio","No fresh option quotes");
+     setPair(prefix+"OiChange","—","—",0,0,"sign");
+     setText(prefix+"OiChangeRatio",freshness.optionAgeSeconds!=null?"Option feed stale · "+freshness.optionAgeSeconds+"s ago":"Waiting for fresh option ticks");
+     const total=Number(o.totalSubscribedContracts||0);
+     setText(prefix+"Coverage","ATM ±5 subscribed contracts: "+total+" · fresh ticks ≤15s: 0/"+total+" · live totals withheld");
+     continue;
+   }
+   setPair(prefix+"Vol",fmt(o.ceVolume),fmt(o.peVolume),o.ceVolume,o.peVolume);
+   
+   const ratio=o.ceVolume&&o.peVolume?Math.max(o.ceVolume,o.peVolume)/Math.min(o.ceVolume,o.peVolume):null;
+   const ratioText=(a,b,mode="higher")=>{a=Number(a||0);b=Number(b||0);const x=mode==="magnitude"?Math.abs(a):a,y=mode==="magnitude"?Math.abs(b):b;if(!x&&!y)return "Ratio: —";if(x===y)return "Equal · 1.00×";const high=Math.max(x,y),low=Math.min(x,y);return (x>y?"CE":"PE")+" "+(mode==="magnitude"?"change magnitude ":"")+"higher · "+(low?(high/low).toFixed(2)+"×":"No opposite-side value");};
+   setText(prefix+"VolRatio",ratioText(o.ceVolume,o.peVolume));
+   const cePrevReady=Number(o.ceOiBaselineCount||0), pePrevReady=Number(o.peOiBaselineCount||0);
+   setPair(prefix+"PrevOi",cePrevReady?fmt(o.cePreviousOI):"—",pePrevReady?fmt(o.pePreviousOI):"—",o.cePreviousOI,o.pePreviousOI);
+   let prevRatio="Waiting for previous-session OI baseline";
+   if(cePrevReady>0&&pePrevReady>0){
+     const ca=Number(o.cePreviousOI||0),pa=Number(o.pePreviousOI||0);
+     prevRatio=ca>pa?"CE higher · "+(pa? (ca/pa).toFixed(2)+"×":"PE baseline is zero"):pa>ca?"PE higher · "+(ca?(pa/ca).toFixed(2)+"×":"CE baseline is zero"):"Equal · 1.00×";
+     if(cePrevReady<Math.ceil(live/2)||pePrevReady<Math.ceil(live/2))prevRatio+=" · partial baseline";
+   }
+   setText(prefix+"PrevOiRatio",prevRatio);
+   const ceOiQuotes=Number(o.ceOiQuoteCount||0),peOiQuotes=Number(o.peOiQuoteCount||0);
+   setPair(prefix+"Oi",ceOiQuotes?fmt(o.ceOI):"DATA UNAVAILABLE",peOiQuotes?fmt(o.peOI):"DATA UNAVAILABLE",o.ceOI,o.peOI);
+   setText(prefix+"OiRatio",ceOiQuotes>0&&peOiQuotes>0?ratioText(o.ceOI,o.peOI):"Live OI field unavailable · checking broker feed");
+   const ceReady=Number(o.ceOiBaselineCount||0), peReady=Number(o.peOiBaselineCount||0);
+   setPair(prefix+"OiChange",ceReady?fmt(o.ceChangeOI):"—",peReady?fmt(o.peChangeOI):"—",o.ceChangeOI,o.peChangeOI,"sign");
+   let oiChangeRatioText="Waiting for previous-session OI baseline";
+   if(ceReady>0 && peReady>0){
+     const ceMagnitude=Math.abs(Number(o.ceChangeOI||0)), peMagnitude=Math.abs(Number(o.peChangeOI||0));
+     if(ceMagnitude>peMagnitude) oiChangeRatioText="CE higher · "+(peMagnitude?(ceMagnitude/peMagnitude).toFixed(2)+"×":"PE change is zero");
+     else if(peMagnitude>ceMagnitude) oiChangeRatioText="PE higher · "+(ceMagnitude?(peMagnitude/ceMagnitude).toFixed(2)+"×":"CE change is zero");
+     else oiChangeRatioText=ceMagnitude>0?"Equal · 1.00×":"No change yet";
+     if(ceReady<Math.ceil(live/2)||peReady<Math.ceil(live/2)) oiChangeRatioText+=" · partial baseline";
+   }
+   setText(prefix+"OiChangeRatio",oiChangeRatioText+(freshness.optionsLive?" · live option ticks":(s.websocket!=="connected"?" · WebSocket "+s.websocket+(freshness.optionAgeSeconds!=null?" · last option tick "+freshness.optionAgeSeconds+"s ago":""):(freshness.optionAgeSeconds!=null?" · option feed stale ("+freshness.optionAgeSeconds+"s)":" · waiting for option ticks"))));
+   const fresh=Number(o.ceFreshContracts||0)+Number(o.peFreshContracts||0),vol=Number(o.volumeCoverage||0),oiCount=Number(o.oiCoverage||0),oiQuotes=ceOiQuotes+peOiQuotes,total=Number(o.totalSubscribedContracts||0);
+   setText(prefix+"Coverage","ATM ±5 subscribed contracts: "+total+" · fresh ticks ≤15s: "+fresh+"/"+total+" · volume fields: "+vol+"/"+total+" · live OI fields: "+oiQuotes+"/"+total+" · OI + previous-close matched: "+oiCount+"/"+total);
+
+  }
+  const selected=document.getElementById("chainMarketSelect")?.value||"NIFTY";
+  const selectedData=all[selected]||{};
+  const selectedNames={NIFTY:"NIFTY",BANKNIFTY:"BANKNIFTY",SENSEX:"SENSEX",CRUDEOILM:"CRUDEOIL MINI",NATURALGASMINI:"NATURALGAS MINI"};
+  setText("selectedChainTitle","OPTIONS CHAIN · "+selectedNames[selected]);
+  setText("selectedStrike",selectedData.atmStrike!=null?fmt(selectedData.atmStrike):"—");
+  for(const [side,tag] of [["ce","Ce"],["pe","Pe"]]){
+    const ltp=selectedData[side+"AtmLtp"],avg=selectedData[side+"AtmAvg"];
+    setText("selected"+tag+"Ltp",ltp!=null?fmt(ltp):"—");
+    const avgStatus=selectedData[side+"AtmAvgStatus"]||"NO_AVG";
+    setText("selected"+tag+"Avg",avg!=null?fmt(avg):(avgStatus==="OUT_OF_RANGE"?"VERIFY":"—"));
+    const checkLabel=avgStatus==="VERIFIED_RANGE"?"AVG within day range":avgStatus==="UNVERIFIED_RANGE"?"AVG range unavailable":avgStatus==="OUT_OF_RANGE"?"AVG OUT OF DAY RANGE":"AVG unavailable";
+    setText("selected"+tag+"AvgCheck",checkLabel);
+    const signal=document.getElementById("selected"+tag+"Signal");
+    if(signal){
+      signal.classList.remove("above","below");
+      const hasLtp=ltp!==null&&ltp!==undefined&&Number.isFinite(Number(ltp))&&Number(ltp)>0;
+      const hasAvg=avg!==null&&avg!==undefined&&Number.isFinite(Number(avg))&&Number(avg)>0;
+      if(avgStatus==="OUT_OF_RANGE"){signal.textContent="AVG OUT OF RANGE · DO NOT USE";signal.classList.remove("above","below");}
+      else if(hasLtp&&hasAvg){
+        const suffix=avgStatus==="VERIFIED_RANGE"?" · range verified":" · unverified range";
+        if(Number(ltp)>Number(avg)){signal.textContent="LTP ABOVE DAY AVG"+suffix;signal.classList.add("above");}
+        else if(Number(ltp)<Number(avg)){signal.textContent="LTP BELOW DAY AVG"+suffix;signal.classList.add("below");}
+        else signal.textContent="LTP = DAY AVG"+suffix;
+      }else if(hasLtp) signal.textContent="LTP received · AVG PRICE unavailable";
+      else signal.textContent="Waiting for live option tick";
+    }
+  }
+ }catch(e){setText("serverState","STATUS UNAVAILABLE");}
+}
+
+function chainFmt(v){return v===null||v===undefined||!Number.isFinite(Number(v))?"—":Number(v).toLocaleString("en-IN",{maximumFractionDigits:2});}
+async function refreshOptionChain(){
+ const market=document.getElementById("chainMarketSelect")?.value||"NIFTY";
+ try{
+  const data=await fetch("/api/option-chain?market="+encodeURIComponent(market),{cache:"no-store"}).then(r=>r.json());
+  if(!data.ok)throw new Error(data.message||"Option chain unavailable");
+  const byStrike=new Map();
+  for(const row of data.rows){if(!byStrike.has(row.strike))byStrike.set(row.strike,{});byStrike.get(row.strike)[row.side]=row;}
+  const tbody=document.getElementById("optionChainRows");
+  const age=r=>!r||r.ageSeconds===null?"No tick":r.live?r.ageSeconds+"s":"STALE "+r.ageSeconds+"s";
+  tbody.innerHTML=byStrike.size?[...byStrike.entries()].sort((a,b)=>a[0]-b[0]).map(([strike,v])=>{
+   const ce=v.CE||{},pe=v.PE||{},stale=(!ce.live&&!pe.live)?"stale":"";
+   const avgCheck=r=>!r||r.avgStatus==="NO_AVG"?"NO AVG":r.avgStatus==="VERIFIED_RANGE"?"IN RANGE":r.avgStatus==="OUT_OF_RANGE"?"VERIFY RANGE":"NO H/L";
+   return '<tr class="'+stale+'"><td>'+chainFmt(strike)+'</td><td class="ce">'+chainFmt(ce.ltp)+'</td><td class="ce">'+chainFmt(ce.avgPrice)+'</td><td>'+avgCheck(ce)+'</td><td>'+age(ce)+'</td><td>'+chainFmt(ce.volume)+'</td><td>'+chainFmt(ce.oi)+'</td><td>'+chainFmt(ce.changeOi)+'</td><td class="pe">'+chainFmt(pe.ltp)+'</td><td class="pe">'+chainFmt(pe.avgPrice)+'</td><td>'+avgCheck(pe)+'</td><td>'+age(pe)+'</td><td>'+chainFmt(pe.volume)+'</td><td>'+chainFmt(pe.oi)+'</td><td>'+chainFmt(pe.changeOi)+'</td></tr>';
+  }).join(""):'<tr><td colspan="15">No option ticks received for the selected expiry.</td></tr>';
+  document.getElementById("chainFeedNote").textContent=data.market+" · Expiry "+(data.expiry||"—")+" · ATM "+(data.atmStrike??"—")+" · Fresh option ticks "+data.liveRows+"/"+data.totalRows+" · Updated "+new Date(data.generatedAt).toLocaleTimeString();
+ }catch(e){document.getElementById("chainFeedNote").textContent="Option chain error: "+e.message;}
+}
+document.getElementById("chainMarketSelect")?.addEventListener("change",()=>{rajRefresh();refreshOptionChain();});
+rajRefresh();refreshOptionChain();setInterval(rajRefresh,3000);setInterval(refreshOptionChain,2000);
+
+async function paperRequest(url,body){
+ const r=await fetch(url,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined,cache:"no-store"});
+ const raw=await r.text();let data;
+ try{data=JSON.parse(raw);}catch(_){throw new Error("Server API ne JSON ke badle HTML bheja ("+r.status+"). Backend route/deployment check karein.");}
+ if(!r.ok||data.ok===false)throw new Error(data.message||"Paper trade request failed ("+r.status+")");return data;
+}
+async function loadPaperStrikes(){
+ const market=document.getElementById("paperMarket").value,optionType=document.getElementById("paperOption").value,select=document.getElementById("paperStrike");
+ const previous=select.value;select.innerHTML='<option value="">Loading…</option>';
+ try{
+  const data=await paperRequest("/api/paper/strikes?market="+encodeURIComponent(market)+"&optionType="+encodeURIComponent(optionType));
+  select.innerHTML="";
+  (data.strikes||[]).forEach(strike=>{const o=document.createElement("option");o.value=String(strike);o.textContent=Number(strike).toLocaleString("en-IN")+(strike===data.atmStrike?" · ATM":"");select.appendChild(o);});
+  if(!data.strikes||!data.strikes.length){select.innerHTML='<option value="">No strikes available</option>';return;}
+  if(data.strikes.some(x=>String(x)===previous))select.value=previous;
+  else if(data.atmStrike!==null&&data.strikes.some(x=>Number(x)===Number(data.atmStrike)))select.value=String(data.atmStrike);
+ }catch(e){select.innerHTML='<option value="">Strike unavailable</option>';document.getElementById("paperMessage").textContent=e.message;}
+}
+function money(v){return "₹"+Number(v||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});}
+async function openPaper(action){
+ const message=document.getElementById("paperMessage");message.textContent="Processing simulated "+action+"...";
+ try{
+  const result=await paperRequest("/api/paper/order",{market:document.getElementById("paperMarket").value,optionType:document.getElementById("paperOption").value,action,lots:Number(document.getElementById("paperLots").value),strike:Number(document.getElementById("paperStrike").value)});
+  message.textContent=result.position.symbol+" · "+action+" · "+result.position.quantity+" qty @ "+money(result.position.entryPrice)+" · Paper trade only.";
+  await refreshPaper();
+ }catch(e){message.textContent=e.message;}
+}
+async function exitPaper(id){
+ const message=document.getElementById("paperMessage");message.textContent="Closing paper position...";
+ try{const r=await paperRequest("/api/paper/exit",{id});message.textContent="Paper position closed · P&L "+money(r.position.pnl);await refreshPaper();}
+ catch(e){message.textContent=e.message;}
+}
+async function toggleAuto(){
+ const button=document.getElementById("paperAuto");button.disabled=true;
+ try{
+  const enabled=button.dataset.enabled!=="true";
+  const payload=enabled?{enabled:true,market:document.getElementById("paperMarket").value,lots:Number(document.getElementById("paperLots").value),targetPoints:Number(document.getElementById("paperAutoTarget").value)}:{enabled:false};
+  const result=await paperRequest("/api/paper/auto",payload);
+  document.getElementById("paperAutoStatus").textContent=result.auto.message+" · SL ₹5 · Target ₹"+(result.auto.targetPoints||10)+" · Trail ₹1";
+  await refreshPaper();
+ }catch(e){document.getElementById("paperAutoStatus").textContent=e.message;}
+ finally{button.disabled=false;}
+}
+async function refreshPaper(){
+ try{
+  const data=await paperRequest("/api/paper");
+  const saved=localStorage.getItem("rajtrader-paper-history");
+  const currentPositions=[...(data.open||[]),...(data.closed||[])];
+  if(!window.__paperRestoreChecked){
+   window.__paperRestoreChecked=true;
+   if(currentPositions.length===0&&saved){
+    try{const snapshot=JSON.parse(saved);if(Array.isArray(snapshot)&&snapshot.length){await paperRequest("/api/paper/restore",{positions:snapshot});return refreshPaper();}}catch(e){console.warn("Paper history restore:",e.message);}
+   }
+  }
+  try{localStorage.setItem("rajtrader-paper-history",JSON.stringify(currentPositions));}catch(e){document.getElementById("paperMessage").textContent="Device storage full; paper history backup could not be updated.";}
+  const realized=(data.closed||[]).reduce((sum,p)=>sum+Number(p.pnl||0),0);
+  const unrealized=(data.open||[]).reduce((sum,p)=>sum+(p.pnl===null?0:Number(p.pnl||0)),0);
+  const net=realized+unrealized;
+  const wins=(data.closed||[]).filter(p=>Number(p.pnl)>0).length;
+  const losses=(data.closed||[]).filter(p=>Number(p.pnl)<0).length;
+  const setPnl=(id,value)=>{const el=document.getElementById(id);if(el){el.textContent=money(value);el.classList.toggle("pnl-neg",Number(value)<0);}};
+  setPnl("paperNetPnl",net);setPnl("paperRealized",realized);setPnl("paperUnrealized",unrealized);
+  setText("paperWins",wins);setText("paperLosses",losses);setText("paperTradeCount",(data.closed||[]).length);
+  const auto=data.auto||{};const autoButton=document.getElementById("paperAuto");
+  autoButton.dataset.enabled=auto.enabled?"true":"false";
+  autoButton.textContent=auto.enabled?"STOP AUTO BUY / SELL":"START AUTO BUY / SELL";
+  autoButton.className=auto.enabled?"paper-sell":"paper-buy";
+  const chosenTarget=Number(document.getElementById("paperAutoTarget")?.value||10); document.getElementById("paperAutoStatus").textContent=(auto.enabled?(auto.message||"Auto trading running"):"Auto trading stopped")+" · SL ₹5 · Target ₹"+(auto.enabled?(auto.targetPoints||chosenTarget):chosenTarget)+" · Trail ₹1";
+  const open=document.getElementById("paperOpen"),closed=document.getElementById("paperClosed");
+  open.innerHTML=data.open.length?data.open.map(p=>'<div class="paper-trade"><strong>'+p.market+' · '+p.symbol+' · '+p.action+'</strong><span>Entry '+money(p.entryPrice)+' · LTP '+(p.ltp?money(p.ltp):"—")+' · Qty '+p.quantity+'</span><span class="'+(p.pnl>=0?"pnl-pos":"pnl-neg")+'">Unrealized P&L: '+(p.pnl===null?"—":money(p.pnl))+'</span><button class="paper-exit" data-paper-exit="'+p.id+'">EXIT POSITION</button></div>').join(""):"No open paper positions";
+  closed.innerHTML=data.closed.length?data.closed.map(p=>'<div class="paper-trade"><strong>'+p.market+' · '+p.symbol+' · '+p.action+'</strong><span>Entry '+money(p.entryPrice)+' → Exit '+money(p.exitPrice)+' · Qty '+p.quantity+'</span><span class="'+(p.pnl>=0?"pnl-pos":"pnl-neg")+'">Realized P&L: '+money(p.pnl)+'</span></div>').join(""):"No closed trades";
+  document.querySelectorAll("[data-paper-exit]").forEach(b=>b.addEventListener("click",()=>exitPaper(b.dataset.paperExit)));
+ }catch(e){document.getElementById("paperMessage").textContent=e.message;}
+}
+document.getElementById("paperMarket")?.addEventListener("change",loadPaperStrikes);
+document.getElementById("paperOption")?.addEventListener("change",loadPaperStrikes);
+document.getElementById("paperBuy")?.addEventListener("click",()=>openPaper("BUY"));
+document.getElementById("paperSell")?.addEventListener("click",()=>openPaper("SELL"));
+document.getElementById("paperAuto")?.addEventListener("click",toggleAuto);
+document.getElementById("paperClearHistory")?.addEventListener("click",async()=>{if(!confirm("Delete all paper positions and closed trade history?"))return;try{await paperRequest("/api/paper/clear",{});localStorage.removeItem("rajtrader-paper-history");await refreshPaper();}catch(e){document.getElementById("paperMessage").textContent=e.message;}});
+loadPaperStrikes();refreshPaper();setInterval(refreshPaper,3000);
+</script>
+</body>
+</html>
