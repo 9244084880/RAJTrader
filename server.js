@@ -27,6 +27,8 @@ const tickByToken = new Map();
 const optionTickAtByToken = new Map();
 const previousCloseOiByToken = new Map();
 const failedOiBaselineTokens = new Set();
+const oiBaselineRetryAt = new Map();
+const oiBaselineRetryCount = new Map();
 const mcxPreviousCloseByToken = new Map();
 const mcxCloseLoadInFlight = new Set();
 const oiBaselineQueue = [];
@@ -1125,6 +1127,24 @@ function recoverStaleMarketFeeds(now = Date.now()) {
 
 setInterval(() => {
   recoverStaleMarketFeeds();
+  // Retry unavailable historical OI only for active contracts; never substitute guessed values.
+  const activeOptionTokens = new Set([...optionSubscriptionsByMarket.values()].flat().map(String));
+  const retryRows = [];
+  for (const token of failedOiBaselineTokens) {
+    if (!activeOptionTokens.has(String(token))) continue;
+    const count = oiBaselineRetryCount.get(String(token)) || 0;
+    const lastAttempt = oiBaselineRetryAt.get(String(token)) || 0;
+    if (count >= 3 || Date.now() - lastAttempt < 5 * 60 * 1000) continue;
+    const row = instrumentByToken.get(String(token));
+    if (!row) continue;
+    oiBaselineRetryCount.set(String(token), count + 1);
+    oiBaselineRetryAt.set(String(token), Date.now());
+    retryRows.push(row);
+  }
+  if (retryRows.length) {
+    console.log("Retrying unavailable previous-session OI history:", retryRows.length, "active contracts");
+    queuePreviousCloseOi(retryRows);
+  }
   const ist = new Date(Date.now() + 330 * 60000);
   const day = ist.getUTCDay();
   const minuteOfDay = ist.getUTCHours() * 60 + ist.getUTCMinutes();
