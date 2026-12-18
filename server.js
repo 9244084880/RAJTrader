@@ -525,7 +525,7 @@ function updateOptionMetrics(token, tick) {
   }
   for(const side of ["ce","pe"]){
     values[side+"ChangeOI"]=values[side+"MatchedCurrentOI"]-values[side+"PreviousOI"];
-    delete values[side+"MatchedCurrentOI"];
+
     const weight=values[side+"AvgWeight"];
     values[side+"AvgPrice"]=weight>0?values[side+"AvgPriceWeighted"]/weight:null;
     delete values[side+"AvgPriceWeighted"];delete values[side+"AvgWeight"];
