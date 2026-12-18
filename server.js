@@ -149,7 +149,7 @@ async function connectAngelOne() {
     optionSubscriptionMeta.clear();
     indexOptionsInitialized.clear();
     mcxOptionsInitialized.clear();
-    tickByToken.clear();
+    // Keep last-known market quotes across WebSocket reconnects; freshness is tracked separately.
     state.subscribedTokens = 0;
     state.optionContracts = 0;
     state.websocket = "connected";
@@ -471,7 +471,7 @@ function updateOptionMetrics(token, tick) {
   if(!row||!/CE$|PE$/.test(row.symbol||""))return;
   const underlying=["NIFTY","BANKNIFTY","SENSEX"].includes(row.name)?row.name:(row.exch_seg==="MCX"?normalizeMcxName(row.name,row.symbol):null);
   if(!underlying||!state.optionMetrics[underlying])return;
-  const values={ceVolume:0,peVolume:0,cePreviousOI:0,pePreviousOI:0,ceOI:0,peOI:0,ceChangeOI:0,peChangeOI:0,ceMatchedCurrentOI:0,peMatchedCurrentOI:0,ceOiBaselineCount:0,peOiBaselineCount:0,ceOiQuoteCount:0,peOiQuoteCount:0,ceVolumeQuoteCount:0,peVolumeQuoteCount:0,ceFreshContracts:0,peFreshContracts:0,ceAvgPrice:null,peAvgPrice:null,atmStrike:null,ceAtmLtp:null,peAtmLtp:null,ceAtmAvg:null,peAtmAvg:null,ceAtmAvgStatus:"NO_AVG",peAtmAvgStatus:"NO_AVG",ceAvgPriceWeighted:0,peAvgPriceWeighted:0,ceAvgWeight:0,peAvgWeight:0,liveContracts:0,totalSubscribedContracts:0,oiCoverage:0,volumeCoverage:0,oldestOptionTickAgeSeconds:null};
+  const values={ceVolume:0,peVolume:0,cePreviousOI:0,pePreviousOI:0,ceOI:0,peOI:0,ceChangeOI:0,peChangeOI:0,ceMatchedCurrentOI:0,peMatchedCurrentOI:0,ceOiBaselineCount:0,peOiBaselineCount:0,ceOiQuoteCount:0,peOiQuoteCount:0,ceVolumeQuoteCount:0,peVolumeQuoteCount:0,ceFreshContracts:0,peFreshContracts:0,ceAvgPrice:null,peAvgPrice:null,atmStrike:null,ceAtmLtp:null,peAtmLtp:null,ceAtmAvg:null,peAtmAvg:null,ceAtmAvgStatus:"NO_AVG",peAtmAvgStatus:"NO_AVG",ceAvgPriceWeighted:0,peAvgPriceWeighted:0,ceAvgWeight:0,peAvgWeight:0,liveContracts:0,cachedContracts:0,totalSubscribedContracts:0,oiCoverage:0,volumeCoverage:0,oldestOptionTickAgeSeconds:null};
   const expiryWanted=(state.markets[underlying]||{}).optionsExpiry||null,now=Date.now();
   for(const [key,quote] of tickByToken.entries()){
     const instrument=instrumentByToken.get(key);
@@ -483,8 +483,10 @@ function updateOptionMetrics(token, tick) {
     const age=stamp?Math.max(0,Math.floor((now-stamp)/1000)):null;
     values.oldestOptionTickAgeSeconds=age===null?values.oldestOptionTickAgeSeconds:(values.oldestOptionTickAgeSeconds===null?age:Math.max(values.oldestOptionTickAgeSeconds,age));
     // Never include cached/stale option quotes in totals advertised as live.
-    if(age===null||age>15) continue;
-    values[side+"FreshContracts"]++;
+    if(age===null) continue;
+    values.cachedContracts++;
+    const isFresh=age<=15&&state.websocket==="connected";
+    if(isFresh){values[side+"FreshContracts"]++;values.liveContracts++;}
     const volumeRaw=quote.volume_trade_for_the_day??quote.vol_traded??quote.volume??quote.volumeTradeForTheDay??quote.tradeVolume;
     const volume=volumeRaw===undefined||volumeRaw===null||volumeRaw===""?null:Number(volumeRaw);
     if(volume!==null&&Number.isFinite(volume)&&volume>=0){values[side+"Volume"]+=volume;values[side+"VolumeQuoteCount"]++;}
@@ -500,7 +502,6 @@ function updateOptionMetrics(token, tick) {
     }
     const avgRaw=Number(quote.average_traded_price??quote.avg_traded_price??quote.averageTradedPrice??quote.avg_price??quote.avgPrice??0),avgPrice=avgRaw>0?avgRaw/100:null;
     if(avgPrice&&volume!==null&&volume>0){values[side+"AvgPriceWeighted"]+=avgPrice*volume;values[side+"AvgWeight"]+=volume;}
-    values.liveContracts++;
   }
   for(const side of ["ce","pe"]){
     values[side+"ChangeOI"]=values[side+"MatchedCurrentOI"]-values[side+"PreviousOI"];
@@ -526,8 +527,8 @@ function updateOptionMetrics(token, tick) {
       const name=["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)?instrument.name:(instrument.exch_seg==="MCX"?normalizeMcxName(instrument.name,instrument.symbol):null);
       if(name!==underlying||(expiryWanted&&instrument.expiry!==expiryWanted))continue;
       const stamp=optionTickAtByToken.get(key),age=stamp?Math.max(0,Math.floor((now-stamp)/1000)):null;
-      if(age===null||age>15||state.websocket!=="connected")continue;
-      const strike=Number(instrument.strike)/100;if(Number.isFinite(strike)&&strike>0)candidates.push({quote,instrument,strike});}
+      if(age===null)continue;
+      const strike=Number(instrument.strike)/100;if(Number.isFinite(strike)&&strike>0)candidates.push({quote,instrument,strike,live:age<=15&&state.websocket==="connected"});}
     if(candidates.length){const strike=[...new Set(candidates.map(x=>x.strike))].sort((a,b)=>Math.abs(a-spot)-Math.abs(b-spot))[0];values.atmStrike=strike;
       for(const x of candidates.filter(x=>x.strike===strike)){const side=x.instrument.symbol.endsWith("CE")?"ce":"pe",l=Number(x.quote.last_traded_price??x.quote.lastTradedPrice??0),check=optionAverageCheck(x.quote);values[side+"AtmLtp"]=l>0?l/100:null;values[side+"AtmAvg"]=check.status==="OUT_OF_RANGE"?null:check.avg;values[side+"AtmAvgStatus"]=check.status;}}
   }
@@ -727,15 +728,16 @@ function optionChainSnapshot(market) {
     const rawOi=rawOiValue===undefined||rawOiValue===null||rawOiValue===""?NaN:Number(rawOiValue);
     const baseline=previousCloseOiByToken.get(token);
     const live=ageSeconds!==null&&ageSeconds<=15&&state.websocket==="connected";
-    const ltp=live&&Number.isFinite(rawLtp)&&rawLtp>0?rawLtp/100:null;
-    const oi=live&&Number.isFinite(rawOi)&&rawOi>=0?rawOi:null;
+    // Show the last broker quote even when stale; the live flag and age label prevent it being mistaken for live data.
+    const ltp=Number.isFinite(rawLtp)&&rawLtp>0?rawLtp/100:null;
+    const oi=Number.isFinite(rawOi)&&rawOi>=0?rawOi:null;
     rows.push({token,symbol:instrument.symbol,strike:Number(instrument.strike)/100,side:String(instrument.symbol).endsWith("CE")?"CE":"PE",
       expiry:instrument.expiry,exchange:instrument.exch_seg,ltp,
-      avgPrice:live?avgCheck.avg:null,avgStatus:live?avgCheck.status:"STALE",
-      dayHigh:live?avgCheck.high:null,dayLow:live?avgCheck.low:null,
-      volume:live&&Number.isFinite(rawVolume)&&rawVolume>=0?rawVolume:null,oi,
-      previousOi:live&&Number.isFinite(baseline)?baseline:null,
-      changeOi:live&&Number.isFinite(baseline)&&oi!==null?oi-baseline:null,
+      avgPrice:avgCheck.avg,avgStatus:live?avgCheck.status:(avgCheck.avg!==null?avgCheck.status:"STALE"),
+      dayHigh:avgCheck.high,dayLow:avgCheck.low,
+      volume:Number.isFinite(rawVolume)&&rawVolume>=0?rawVolume:null,oi,
+      previousOi:Number.isFinite(baseline)?baseline:null,
+      changeOi:Number.isFinite(baseline)&&oi!==null?oi-baseline:null,
       ageSeconds,live,
       exchangeTimestamp:quote.exchange_timestamp||quote.exchangeTimestamp||null});
   }
