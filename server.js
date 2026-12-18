@@ -485,7 +485,7 @@ function updateOptionMetrics(token, tick) {
     // Never include cached/stale option quotes in totals advertised as live.
     if(age===null) continue;
     values.cachedContracts++;
-    const isFresh=age<=15&&state.websocket==="connected";
+    const isFresh=age<=5&&state.websocket==="connected";
     if(isFresh){values[side+"FreshContracts"]++;values.liveContracts++;}
     const volumeRaw=quote.volume_trade_for_the_day??quote.vol_traded??quote.volume??quote.volumeTradeForTheDay??quote.tradeVolume;
     const volume=volumeRaw===undefined||volumeRaw===null||volumeRaw===""?null:Number(volumeRaw);
@@ -528,7 +528,7 @@ function updateOptionMetrics(token, tick) {
       if(name!==underlying||(expiryWanted&&instrument.expiry!==expiryWanted))continue;
       const stamp=optionTickAtByToken.get(key),age=stamp?Math.max(0,Math.floor((now-stamp)/1000)):null;
       if(age===null)continue;
-      const strike=Number(instrument.strike)/100;if(Number.isFinite(strike)&&strike>0)candidates.push({quote,instrument,strike,live:age<=15&&state.websocket==="connected"});}
+      const strike=Number(instrument.strike)/100;if(Number.isFinite(strike)&&strike>0)candidates.push({quote,instrument,strike,live:age<=5&&state.websocket==="connected"});}
     if(candidates.length){const strike=[...new Set(candidates.map(x=>x.strike))].sort((a,b)=>Math.abs(a-spot)-Math.abs(b-spot))[0];values.atmStrike=strike;
       for(const x of candidates.filter(x=>x.strike===strike)){const side=x.instrument.symbol.endsWith("CE")?"ce":"pe",l=Number(x.quote.last_traded_price??x.quote.lastTradedPrice??0),check=optionAverageCheck(x.quote);values[side+"AtmLtp"]=l>0?l/100:null;values[side+"AtmAvg"]=check.status==="OUT_OF_RANGE"?null:check.avg;values[side+"AtmAvgStatus"]=check.status;}}
   }
@@ -727,7 +727,7 @@ function optionChainSnapshot(market) {
     const rawOiValue=quote.open_interest??quote.oi??quote.openInterest??quote.opnInterest;
     const rawOi=rawOiValue===undefined||rawOiValue===null||rawOiValue===""?NaN:Number(rawOiValue);
     const baseline=previousCloseOiByToken.get(token);
-    const live=ageSeconds!==null&&ageSeconds<=15&&state.websocket==="connected";
+    const live=ageSeconds!==null&&ageSeconds<=5&&state.websocket==="connected";
     // Show the last broker quote even when stale; the live flag and age label prevent it being mistaken for live data.
     const ltp=Number.isFinite(rawLtp)&&rawLtp>0?rawLtp/100:null;
     const oi=Number.isFinite(rawOi)&&rawOi>=0?rawOi:null;
@@ -912,7 +912,7 @@ const server = http.createServer(async (req, res) => {
           const rawAvg=tick?Number(tick.average_traded_price??tick.avg_traded_price??tick.averageTradedPrice??tick.avg_price??tick.avgPrice??0):0;
           const avg=rawAvg>0?rawAvg/100:null;
           const tickAt=optionTickAtByToken.get(String(token))||0;
-          if (!(ltp>0) || !(avg>0) || !tickAt || Date.now()-tickAt>15000) continue;
+          if (!(ltp>0) || !(avg>0) || !tickAt || Date.now()-tickAt>5000) continue;
           candidates.push({token:String(token),optionType:side,strike,avgPrice:avg,previousLtp:ltp});
         }
         const ceCount=candidates.filter(x=>x.optionType==="CE").length;
@@ -1021,7 +1021,7 @@ const server = http.createServer(async (req, res) => {
       if (!pos) throw new Error("Open paper position nahi mili.");
       const tick = tickByToken.get(pos.token);
       const tickAt = optionTickAtByToken.get(String(pos.token));
-      const quoteFresh = tickAt && Date.now() - tickAt <= 15000 && state.websocket === "connected";
+      const quoteFresh = tickAt && Date.now() - tickAt <= 5000 && state.websocket === "connected";
       const exitPrice = quoteFresh && tick && Number(tick.last_traded_price) > 0 ? Number(tick.last_traded_price)/100 : null;
       if (!(exitPrice > 0)) throw new Error("Exit ke liye fresh live LTP available nahi hai. WebSocket/option quote refresh hone ka wait karein.");
       pos.exitPrice = exitPrice;
