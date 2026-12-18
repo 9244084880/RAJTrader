@@ -407,9 +407,20 @@ function queuePreviousCloseOi(rows) {
     const token = String(row.token);
     if (!previousCloseOiByToken.has(token) && !oiBaselineQueue.some(item => item.token === token)) {
       const item = { token, exchange: row.exch_seg };
-      // Prioritise MCX baselines so commodity cards do not wait behind the full index-option queue.
-      if (row.exch_seg === "MCX") oiBaselineQueue.unshift(item);
-      else oiBaselineQueue.push(item);
+      // Prioritise commodity and incomplete index baselines.
+      const market = row.exch_seg === "MCX" ? normalizeMcxName(row.name, row.symbol) : row.name;
+      const priority = market === "CRUDEOILM" || market === "NATURALGASMINI" ? 0
+        : market === "BANKNIFTY" ? 1 : market === "NIFTY" ? 2 : market === "SENSEX" ? 3 : 4;
+      const insertAt = oiBaselineQueue.findIndex(queued => {
+        const queuedRow = instrumentByToken.get(String(queued.token));
+        const queuedMarket = queued.exchange === "MCX" && queuedRow
+          ? normalizeMcxName(queuedRow.name, queuedRow.symbol) : (queuedRow && queuedRow.name);
+        const queuedPriority = queuedMarket === "CRUDEOILM" || queuedMarket === "NATURALGASMINI" ? 0
+          : queuedMarket === "BANKNIFTY" ? 1 : queuedMarket === "NIFTY" ? 2 : queuedMarket === "SENSEX" ? 3 : 4;
+        return queuedPriority > priority;
+      });
+      if (insertAt < 0) oiBaselineQueue.push(item);
+      else oiBaselineQueue.splice(insertAt, 0, item);
     }
   }
   runOiBaselineQueue();
@@ -428,7 +439,7 @@ async function runOiBaselineQueue() {
           const todayStart = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - 330 * 60000);
           const from = new Date(todayStart.getTime() - 7 * 86400000);
           const to = new Date(todayStart.getTime() - 60000);
-          const intervals = ["THREE_MINUTE", "ONE_HOUR", "ONE_MINUTE"];
+          const intervals = ["ONE_DAY", "ONE_HOUR", "ONE_MINUTE"];
           const response = await smartApi.getOIData({
             exchange: item.exchange, symboltoken: item.token, interval: intervals[attempt - 1],
             fromdate: istDateTime(from), todate: istDateTime(to)
