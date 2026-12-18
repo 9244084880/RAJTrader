@@ -501,7 +501,7 @@ async function refreshOptionChain(){
   const age=r=>!r||r.ageSeconds===null?"No tick":r.live?r.ageSeconds+"s":"STALE "+r.ageSeconds+"s";
   tbody.innerHTML=byStrike.size?[...byStrike.entries()].sort((a,b)=>a[0]-b[0]).map(([strike,v])=>{
    const ce=v.CE||{},pe=v.PE||{},stale=(!ce.live&&!pe.live)?"stale":"";
-   const avgCheck=r=>!r||r.avgStatus==="NO_AVG"?"NO AVG":r.avgStatus==="VERIFIED_RANGE"?"IN RANGE":r.avgStatus==="OUT_OF_RANGE"?"VERIFY RANGE":"NO H/L";
+   const avgCheck=r=>!r||r.avgStatus==="NO_AVG"?"NO AVG":r.avgStatus==="VERIFIED_RANGE"?"IN RANGE":r.avgStatus==="OUT_OF_RANGE"?"AVG OUT OF RANGE":r.avgStatus==="UNVERIFIED_RANGE"?"AVG UNVERIFIED":"NO AVG";
    return '<tr class="'+stale+'"><td>'+chainFmt(strike)+'</td><td class="ce">'+chainFmt(ce.ltp)+'</td><td class="ce">'+chainFmt(ce.avgPrice)+'</td><td>'+avgCheck(ce)+'</td><td>'+age(ce)+'</td><td>'+chainFmt(ce.volume)+'</td><td>'+chainFmt(ce.oi)+'</td><td>'+chainFmt(ce.changeOi)+'</td><td class="pe">'+chainFmt(pe.ltp)+'</td><td class="pe">'+chainFmt(pe.avgPrice)+'</td><td>'+avgCheck(pe)+'</td><td>'+age(pe)+'</td><td>'+chainFmt(pe.volume)+'</td><td>'+chainFmt(pe.oi)+'</td><td>'+chainFmt(pe.changeOi)+'</td></tr>';
   }).join(""):'<tr><td colspan="15">No option ticks received for the selected expiry.</td></tr>';
   document.getElementById("chainFeedNote").textContent=data.market+" · Expiry "+(data.expiry||"—")+" · ATM "+(data.atmStrike??"—")+" · Fresh option ticks "+data.liveRows+"/"+data.totalRows+" · Updated "+new Date(data.generatedAt).toLocaleTimeString();
