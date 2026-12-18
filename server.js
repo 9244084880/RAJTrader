@@ -208,14 +208,18 @@ function sendSubscription(exchangeType, mode, tokens) {
   state.subscribedTokens = subscribed.size;
   return true;
 }
-function sendUnsubscription(exchangeType, mode, tokens) {
+function sendUnsubscription(exchangeType, mode, tokens, options = {}) {
+  const preserveCache = options.preserveCache === true;
   const socket=marketSocket;
   const existing=tokens.filter(token=>subscribed.has(exchangeType+":"+token));
   if(!socket||state.websocket!=="connected"||!existing.length)return false;
   for(let i=0;i<existing.length;i+=50){
     const batch=existing.slice(i,i+50);
     socket.fetchData({correlationID:"RAJUN"+Date.now(),action:0,mode,exchangeType,tokens:batch});
-    batch.forEach(token=>{subscribed.delete(exchangeType+":"+token);tickByToken.delete(String(token));optionTickAtByToken.delete(String(token));});
+    batch.forEach(token=>{
+      subscribed.delete(exchangeType+":"+token);
+      if(!preserveCache){tickByToken.delete(String(token));optionTickAtByToken.delete(String(token));}
+    });
   }
   state.subscribedTokens=subscribed.size;
   return true;
@@ -1079,7 +1083,7 @@ function recoverStaleMarketFeeds(now = Date.now()) {
     if (now - last < 60000) return;
     staleFeedRecoveryAt.set(key, now);
     console.warn("Self-healing stale feed:", label, "— resubscribing", tokens.length, "tokens");
-    sendUnsubscription(exchangeType, mode, tokens);
+    sendUnsubscription(exchangeType, mode, tokens, { preserveCache: true });
     setTimeout(() => {
       if (state.websocket === "connected" && marketSocket) sendSubscription(exchangeType, mode, tokens);
     }, 1200);
