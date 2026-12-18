@@ -456,7 +456,7 @@ async function runOiBaselineQueue() {
           }
         } catch (err) {
           oiBaselineStats.lastError = safeError(err);
-          if (attempt < 3) await sleep(5000 * attempt);
+          if (attempt < 3) await sleep(2000 * attempt);
         }
       }
       if (!loaded) {
