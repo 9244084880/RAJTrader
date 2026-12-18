@@ -423,7 +423,7 @@ async function rajRefresh(){
      setPair(prefix+"OiChange","—","—",0,0,"sign");
      setText(prefix+"OiChangeRatio",freshness.optionAgeSeconds!=null?"Option feed stale · "+freshness.optionAgeSeconds+"s ago":"Waiting for fresh option ticks");
      const total=Number(o.totalSubscribedContracts||0);
-     setText(prefix+"Coverage","ATM ±5 subscribed contracts: "+total+" · fresh ticks ≤15s: 0/"+total+" · live totals withheld");
+     setText(prefix+"Coverage","ATM ±5 subscribed contracts: "+total+" · fresh ticks ≤5s: 0/"+total+" · live totals withheld");
      continue;
    }
    setPair(prefix+"Vol",fmt(o.ceVolume),fmt(o.peVolume),o.ceVolume,o.peVolume);
@@ -456,7 +456,7 @@ async function rajRefresh(){
    setText(prefix+"OiChangeRatio",oiChangeRatioText+(freshness.optionsLive?" · live option ticks":(s.websocket!=="connected"?" · WebSocket "+s.websocket+(freshness.optionAgeSeconds!=null?" · last option tick "+freshness.optionAgeSeconds+"s ago":""):(freshness.optionAgeSeconds!=null?" · option feed stale ("+freshness.optionAgeSeconds+"s)":" · waiting for option ticks"))));
    const fresh=Number(o.ceFreshContracts||0)+Number(o.peFreshContracts||0),vol=Number(o.volumeCoverage||0),oiCount=Number(o.oiCoverage||0),oiQuotes=ceOiQuotes+peOiQuotes,total=Number(o.totalSubscribedContracts||0);
    const staleLabel=live>0?"LIVE · "+live+" fresh contracts":("LAST KNOWN DATA · STALE"+(freshness.optionAgeSeconds!=null?" · "+freshness.optionAgeSeconds+"s old":""));
-   setText(prefix+"Coverage","ATM ±5 subscribed contracts: "+total+" · "+staleLabel+" · cached quotes: "+cached+"/"+total+" · fresh ticks ≤15s: "+fresh+"/"+total+" · volume fields: "+vol+"/"+total+" · OI fields: "+oiQuotes+"/"+total+" · OI + previous-close matched: "+oiCount+"/"+total+" · baseline: "+(o.oiBaselineStatus||"LOADING"));
+   setText(prefix+"Coverage","ATM ±5 subscribed contracts: "+total+" · "+staleLabel+" · cached quotes: "+cached+"/"+total+" · fresh ticks ≤5s: "+fresh+"/"+total+" · volume fields: "+vol+"/"+total+" · OI fields: "+oiQuotes+"/"+total+" · OI + previous-close matched: "+oiCount+"/"+total+" · baseline: "+(o.oiBaselineStatus||"LOADING"));
 
   }
   const selected=document.getElementById("chainMarketSelect")?.value||"NIFTY";
