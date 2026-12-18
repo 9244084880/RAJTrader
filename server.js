@@ -401,7 +401,12 @@ function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 function queuePreviousCloseOi(rows) {
   for (const row of rows) {
     const token = String(row.token);
-    if (!previousCloseOiByToken.has(token) && !oiBaselineQueue.some(item => item.token === token)) oiBaselineQueue.push({ token, exchange: row.exch_seg });
+    if (!previousCloseOiByToken.has(token) && !oiBaselineQueue.some(item => item.token === token)) {
+      const item = { token, exchange: row.exch_seg };
+      // Prioritise MCX baselines so commodity cards do not wait behind the full index-option queue.
+      if (row.exch_seg === "MCX") oiBaselineQueue.unshift(item);
+      else oiBaselineQueue.push(item);
+    }
   }
   runOiBaselineQueue();
 }
@@ -447,7 +452,7 @@ async function runOiBaselineQueue() {
             loaded = true;
           } else {
             oiBaselineStats.lastError = "No historical OI rows for " + item.exchange + ":" + item.token;
-            if (attempt < 3) await sleep(5000 * attempt);
+            if (attempt < 3) await sleep(2000 * attempt);
           }
         } catch (err) {
           oiBaselineStats.lastError = safeError(err);
