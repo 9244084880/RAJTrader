@@ -372,6 +372,8 @@ async function manualRefresh(){
 }
 document.getElementById("manualRefresh")?.addEventListener("click",manualRefresh);
 loadExpirySelectors();
+let lastOptionMetricsRenderAt=0;
+const OPTION_METRICS_RENDER_MS=5000;
 async function rajRefresh(){
  try{
   const s=await fetch("/api/status",{cache:"no-store"}).then(r=>r.json());
@@ -412,6 +414,8 @@ async function rajRefresh(){
       } else signal.textContent="Waiting for futures quote";
     }
   }
+  if(Date.now()-lastOptionMetricsRenderAt>=OPTION_METRICS_RENDER_MS){
+  lastOptionMetricsRenderAt=Date.now();
   const all=s.optionMetrics||{};
   for(const [name,prefix] of [["NIFTY","nifty"],["BANKNIFTY","bank"],["SENSEX","sensex"],["CRUDEOILM","crude"],["NATURALGASMINI","gas"]]){
    const o=all[name]||{}, live=Number(o.liveContracts||0), cached=Number(o.cachedContracts||0), displayContracts=live||cached;
@@ -486,6 +490,7 @@ async function rajRefresh(){
       else signal.textContent="Waiting for live option tick";
     }
   }
+  }
  }catch(e){setText("serverState","STATUS UNAVAILABLE");}
 }
 
@@ -513,7 +518,7 @@ async function safeStatusRefresh(){if(statusRefreshBusy||document.hidden)return;
 async function safeChainRefresh(){if(chainRefreshBusy||document.hidden)return;chainRefreshBusy=true;try{await refreshOptionChain();}finally{chainRefreshBusy=false;}}
 safeStatusRefresh();safeChainRefresh();
 setInterval(safeStatusRefresh,1000);
-setInterval(safeChainRefresh,1500);
+setInterval(safeChainRefresh,2000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){safeStatusRefresh();safeChainRefresh();}});
 
 async function paperRequest(url,body){
