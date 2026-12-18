@@ -417,9 +417,9 @@ async function runOiBaselineQueue() {
         try {
           const istNow = new Date(Date.now() + 330 * 60000);
           const todayStart = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - 330 * 60000);
-          const from = new Date(todayStart.getTime() - 30 * 86400000);
+          const from = new Date(todayStart.getTime() - 7 * 86400000);
           const to = new Date(todayStart.getTime() - 60000);
-          const intervals = ["ONE_DAY", "THREE_MINUTE", "ONE_HOUR"];
+          const intervals = ["THREE_MINUTE", "ONE_HOUR", "ONE_MINUTE"];
           const response = await smartApi.getOIData({
             exchange: item.exchange, symboltoken: item.token, interval: intervals[attempt - 1],
             fromdate: istDateTime(from), todate: istDateTime(to)
@@ -781,7 +781,7 @@ function publicStatus() {
   }
   const lastTickMs = state.lastTickAt ? Date.parse(state.lastTickAt) : 0;
   const tickAgeSeconds = lastTickMs ? Math.max(0, Math.round((Date.now() - lastTickMs) / 1000)) : null;
-  const feedFresh = tickAgeSeconds !== null && tickAgeSeconds <= 15 && state.websocket === "connected";
+  const feedFresh = tickAgeSeconds !== null && tickAgeSeconds <= 5 && state.websocket === "connected";
   const marketFreshness = {};
   for (const name of Object.keys(state.markets)) {
     const age = timestamp => timestamp ? Math.max(0, Math.round((Date.now() - Date.parse(timestamp)) / 1000)) : null;
@@ -790,9 +790,9 @@ function publicStatus() {
     const futureAgeSeconds = age(state.lastFutureTickAt[name]);
     marketFreshness[name] = {
       spotAgeSeconds, optionAgeSeconds, futureAgeSeconds,
-      spotLive: spotAgeSeconds !== null && spotAgeSeconds <= 15 && state.websocket === "connected",
-      optionsLive: optionAgeSeconds !== null && optionAgeSeconds <= 15 && state.websocket === "connected",
-      futuresLive: futureAgeSeconds !== null && futureAgeSeconds <= 15 && state.websocket === "connected"
+      spotLive: spotAgeSeconds !== null && spotAgeSeconds <= 5 && state.websocket === "connected",
+      optionsLive: optionAgeSeconds !== null && optionAgeSeconds <= 5 && state.websocket === "connected",
+      futuresLive: futureAgeSeconds !== null && futureAgeSeconds <= 5 && state.websocket === "connected"
     };
   }
   return {
@@ -936,7 +936,7 @@ const server = http.createServer(async (req, res) => {
       const tick = tickByToken.get(p.token);
       const tickAt = optionTickAtByToken.get(String(p.token));
       const ageSeconds = tickAt ? Math.max(0, Math.floor((Date.now() - tickAt) / 1000)) : null;
-      const quoteFresh = ageSeconds !== null && ageSeconds <= 15 && state.websocket === "connected";
+      const quoteFresh = ageSeconds !== null && ageSeconds <= 5 && state.websocket === "connected";
       const ltp = quoteFresh && tick && Number(tick.last_traded_price) > 0 ? Number(tick.last_traded_price) / 100 : null;
       const pnl = ltp === null ? null : (p.action === "BUY" ? ltp - p.entryPrice : p.entryPrice - ltp) * p.quantity;
       return { ...p, ltp, pnl, quoteAgeSeconds:ageSeconds, quoteFresh };
