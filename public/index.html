@@ -441,9 +441,9 @@ async function rajRefresh(){
    }
    setText(prefix+"PrevOiRatio",prevRatio);
    const ceOiQuotes=Number(o.ceOiQuoteCount||0),peOiQuotes=Number(o.peOiQuoteCount||0);
+   const ceReady=Number(o.ceOiBaselineCount||0), peReady=Number(o.peOiBaselineCount||0);
    setPair(prefix+"Oi",ceReady?fmt(o.ceMatchedCurrentOI):"—",peReady?fmt(o.peMatchedCurrentOI):"—",o.ceMatchedCurrentOI,o.peMatchedCurrentOI);
    setText(prefix+"OiRatio",ceReady>0&&peReady>0?ratioText(o.ceMatchedCurrentOI,o.peMatchedCurrentOI):"Waiting for matched live OI contracts");
-   const ceReady=Number(o.ceOiBaselineCount||0), peReady=Number(o.peOiBaselineCount||0);
    setPair(prefix+"OiChange",ceReady?fmt(o.ceChangeOI):"—",peReady?fmt(o.peChangeOI):"—",o.ceChangeOI,o.peChangeOI,"sign");
    let oiChangeRatioText=o.oiBaselineStatus==="UNAVAILABLE"?"BASELINE UNAVAILABLE · Change OI withheld":o.oiBaselineStatus==="PARTIAL"?"PARTIAL BASELINE · matched contracts only":"Waiting for previous-session OI baseline";
    if(ceReady>0 && peReady>0){
