@@ -414,9 +414,9 @@ async function rajRefresh(){
   }
   const all=s.optionMetrics||{};
   for(const [name,prefix] of [["NIFTY","nifty"],["BANKNIFTY","bank"],["SENSEX","sensex"],["CRUDEOILM","crude"],["NATURALGASMINI","gas"]]){
-   const o=all[name]||{}, live=Number(o.liveContracts||0);
+   const o=all[name]||{}, live=Number(o.liveContracts||0), cached=Number(o.cachedContracts||0), displayContracts=live||cached;
    const freshness=(s.marketFreshness||{})[name]||{};
-   if(!live) {
+   if(!displayContracts) {
      setPair(prefix+"Vol","—","—",0,0); setText(prefix+"VolRatio","No fresh option quotes");
      setPair(prefix+"PrevOi","—","—",0,0); setText(prefix+"PrevOiRatio","No fresh option quotes");
      setPair(prefix+"Oi","—","—",0,0); setText(prefix+"OiRatio","No fresh option quotes");
@@ -437,7 +437,7 @@ async function rajRefresh(){
    if(cePrevReady>0&&pePrevReady>0){
      const ca=Number(o.cePreviousOI||0),pa=Number(o.pePreviousOI||0);
      prevRatio=ca>pa?"CE higher · "+(pa? (ca/pa).toFixed(2)+"×":"PE baseline is zero"):pa>ca?"PE higher · "+(ca?(pa/ca).toFixed(2)+"×":"CE baseline is zero"):"Equal · 1.00×";
-     if(cePrevReady<Math.ceil(live/2)||pePrevReady<Math.ceil(live/2))prevRatio+=" · partial baseline";
+     if(cePrevReady<Math.ceil(displayContracts/2)||pePrevReady<Math.ceil(live/2))prevRatio+=" · partial baseline";
    }
    setText(prefix+"PrevOiRatio",prevRatio);
    const ceOiQuotes=Number(o.ceOiQuoteCount||0),peOiQuotes=Number(o.peOiQuoteCount||0);
@@ -455,7 +455,8 @@ async function rajRefresh(){
    }
    setText(prefix+"OiChangeRatio",oiChangeRatioText+(freshness.optionsLive?" · live option ticks":(s.websocket!=="connected"?" · WebSocket "+s.websocket+(freshness.optionAgeSeconds!=null?" · last option tick "+freshness.optionAgeSeconds+"s ago":""):(freshness.optionAgeSeconds!=null?" · option feed stale ("+freshness.optionAgeSeconds+"s)":" · waiting for option ticks"))));
    const fresh=Number(o.ceFreshContracts||0)+Number(o.peFreshContracts||0),vol=Number(o.volumeCoverage||0),oiCount=Number(o.oiCoverage||0),oiQuotes=ceOiQuotes+peOiQuotes,total=Number(o.totalSubscribedContracts||0);
-   setText(prefix+"Coverage","ATM ±5 subscribed contracts: "+total+" · fresh ticks ≤15s: "+fresh+"/"+total+" · volume fields: "+vol+"/"+total+" · live OI fields: "+oiQuotes+"/"+total+" · OI + previous-close matched: "+oiCount+"/"+total+" · baseline: "+(o.oiBaselineStatus||"LOADING"));
+   const staleLabel=live>0?"LIVE · "+live+" fresh contracts":("LAST KNOWN DATA · STALE"+(freshness.optionAgeSeconds!=null?" · "+freshness.optionAgeSeconds+"s old":""));
+   setText(prefix+"Coverage","ATM ±5 subscribed contracts: "+total+" · "+staleLabel+" · cached quotes: "+cached+"/"+total+" · fresh ticks ≤15s: "+fresh+"/"+total+" · volume fields: "+vol+"/"+total+" · OI fields: "+oiQuotes+"/"+total+" · OI + previous-close matched: "+oiCount+"/"+total+" · baseline: "+(o.oiBaselineStatus||"LOADING"));
 
   }
   const selected=document.getElementById("chainMarketSelect")?.value||"NIFTY";
