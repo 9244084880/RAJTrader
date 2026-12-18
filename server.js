@@ -493,7 +493,9 @@ function updateOptionMetrics(token, tick) {
   if(!underlying||!state.optionMetrics[underlying])return;
   const values={ceVolume:0,peVolume:0,cePreviousOI:0,pePreviousOI:0,ceOI:0,peOI:0,ceChangeOI:0,peChangeOI:0,ceMatchedCurrentOI:0,peMatchedCurrentOI:0,ceOiBaselineCount:0,peOiBaselineCount:0,ceOiQuoteCount:0,peOiQuoteCount:0,ceVolumeQuoteCount:0,peVolumeQuoteCount:0,ceFreshContracts:0,peFreshContracts:0,ceAvgPrice:null,peAvgPrice:null,atmStrike:null,ceAtmLtp:null,peAtmLtp:null,ceAtmAvg:null,peAtmAvg:null,ceAtmAvgStatus:"NO_AVG",peAtmAvgStatus:"NO_AVG",ceAvgPriceWeighted:0,peAvgPriceWeighted:0,ceAvgWeight:0,peAvgWeight:0,liveContracts:0,cachedContracts:0,totalSubscribedContracts:0,oiCoverage:0,volumeCoverage:0,oldestOptionTickAgeSeconds:null};
   const expiryWanted=(state.markets[underlying]||{}).optionsExpiry||null,now=Date.now();
+  const activeOptionTokens=new Set(optionSubscriptionsByMarket.get(underlying)||[]);
   for(const [key,quote] of tickByToken.entries()){
+    if(!activeOptionTokens.has(key))continue;
     const instrument=instrumentByToken.get(key);
     if(!instrument||!/CE$|PE$/.test(instrument.symbol||""))continue;
     const instrumentUnderlying=["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)?instrument.name:(instrument.exch_seg==="MCX"?normalizeMcxName(instrument.name,instrument.symbol):null);
@@ -535,6 +537,7 @@ function updateOptionMetrics(token, tick) {
   values.oiCoverage=values.ceOiBaselineCount+values.peOiBaselineCount;values.volumeCoverage=values.ceVolumeQuoteCount+values.peVolumeQuoteCount;
   values.oiBaselineFailedContracts=0;
   for(const [key] of tickByToken.entries()){
+    if(!activeOptionTokens.has(key))continue;
     const instrument=instrumentByToken.get(key);
     if(!instrument||!/CE$|PE$/.test(instrument.symbol||""))continue;
     const marketName=["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)?instrument.name:(instrument.exch_seg==="MCX"?normalizeMcxName(instrument.name,instrument.symbol):null);
@@ -543,7 +546,7 @@ function updateOptionMetrics(token, tick) {
   values.oiBaselineStatus=values.oiCoverage>0?(values.oiBaselineFailedContracts>0?"PARTIAL":"AVAILABLE"):(values.oiBaselineFailedContracts>0?"UNAVAILABLE":(oiBaselineQueue.length>0||oiBaselineWorkerRunning?"LOADING":"UNAVAILABLE"));
   const spot=Number((state.markets[underlying]||{}).ltp||0);
   if(spot>0){const candidates=[];
-    for(const [key,quote] of tickByToken.entries()){const instrument=instrumentByToken.get(key);if(!instrument||!/CE$|PE$/.test(instrument.symbol||""))continue;
+    for(const [key,quote] of tickByToken.entries()){if(!activeOptionTokens.has(key))continue;const instrument=instrumentByToken.get(key);if(!instrument||!/CE$|PE$/.test(instrument.symbol||""))continue;
       const name=["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)?instrument.name:(instrument.exch_seg==="MCX"?normalizeMcxName(instrument.name,instrument.symbol):null);
       if(name!==underlying||(expiryWanted&&instrument.expiry!==expiryWanted))continue;
       const stamp=optionTickAtByToken.get(key),age=stamp?Math.max(0,Math.floor((now-stamp)/1000)):null;
@@ -558,6 +561,7 @@ function updateOptionMetrics(token, tick) {
   // reprocessing a cached quote) must never make this option chain look live.
   let newestOptionTickAt = 0;
   for (const [key] of tickByToken.entries()) {
+    if (!activeOptionTokens.has(key)) continue;
     const instrument = instrumentByToken.get(key);
     if (!instrument || !/CE$|PE$/.test(instrument.symbol || "")) continue;
     const marketName = ["NIFTY","BANKNIFTY","SENSEX"].includes(instrument.name)
